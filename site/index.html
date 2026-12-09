@@ -208,6 +208,19 @@ footer{color:#a0a8b2}
 .newsroom-layout{display:grid;grid-template-columns:minmax(240px,.9fr) minmax(0,1.4fr);gap:18px}.newsroom-lead{min-height:270px;padding:25px;border-radius:19px;background:linear-gradient(145deg,#0d5733,#132f25 70%,#202a2d);border:1px solid rgba(100,220,145,.22);display:flex;flex-direction:column;justify-content:end}.newsroom-kicker{font-size:10px;letter-spacing:1.6px;color:#ffbd91;font-weight:900}.newsroom-lead h3{font-size:clamp(22px,2.5vw,30px);line-height:1.15;margin:14px 0 9px}.newsroom-lead p{color:#d1e1d7;font-size:13px;margin:0;line-height:1.65}
 .newsroom-feed{padding:20px;border-radius:19px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1);min-width:0}.newsroom-feed-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:13px}.newsroom-feed-head h3{margin:0;font-size:20px}.newsroom-count{font-size:11px;color:#aeb8c2}.newsroom-list{display:grid;gap:10px;max-height:390px;overflow:auto}.newsroom-item{padding:13px 14px;border-radius:13px;background:#202936;border:1px solid rgba(255,255,255,.08)}.newsroom-item h4{margin:0 0 5px;font-size:14px}.newsroom-item p{margin:0;color:#c0c9d2;font-size:12px;line-height:1.55;white-space:pre-wrap}.newsroom-item small{display:block;margin-top:8px;color:#ffb27d;font-size:10px}.newsroom-foot{margin:15px 0 0;color:#9faab5;font-size:11px;line-height:1.6}
 @media(max-width:760px){.newsroom-masthead{display:block}.newsroom-live{margin-top:14px}.newsroom-layout{grid-template-columns:1fr}.newsroom-lead{min-height:190px}.newsroom-ticker{align-items:flex-start;flex-direction:column;gap:5px}.newsroom-feed{padding:15px}}
+
+/* Tableau d'orientation des concours CAFOP et INFAS */
+.exam-summary{margin:30px 0;padding:clamp(22px,4vw,36px);border:1px solid rgba(255,145,75,.3);border-radius:25px;background:linear-gradient(135deg,#17222b,#17271f)}
+.exam-summary h2{margin:0;font-size:clamp(23px,3vw,31px)}
+.exam-summary .exam-intro{margin:8px 0 20px;color:#c3cbd3;font-size:14px}
+.exam-table-wrap{overflow-x:auto;border:1px solid rgba(255,255,255,.12);border-radius:15px}
+.exam-table{width:100%;border-collapse:collapse;min-width:570px;background:rgba(0,0,0,.16)}
+.exam-table th,.exam-table td{padding:15px 17px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px}
+.exam-table th{background:rgba(255,116,23,.14);color:#ffbd91;font-size:12px;letter-spacing:.6px;text-transform:uppercase}
+.exam-table td:first-child{font-weight:800;color:#fff;width:34%}
+.exam-table tr:last-child td{border-bottom:0}
+.exam-summary .exam-note{margin:15px 0 0;color:#aeb8c2;font-size:12px;line-height:1.6}
+
 </style>
 </head>
 <body>
@@ -280,6 +293,23 @@ footer{color:#a0a8b2}
     <div class="newsroom-feed"><div class="newsroom-feed-head"><div><span class="eyebrow">LE FIL NATIONAL</span><h3>Dernières publications</h3></div><span class="newsroom-count" id="publicAnnouncementsCount">0 publication</span></div><div id="publicAnnouncementsList" class="newsroom-list"><p class="note">Chargement des informations…</p></div></div></div>
     <p class="newsroom-foot">Les annonces institutionnelles sont relayées avec leur source lorsqu'elle est disponible. Les communications LS-PSYCHOPEDA sont identifiées comme telles.</p>
   </div>
+</section>
+<section class="exam-summary" id="tableau-concours" aria-labelledby="examSummaryTitle">
+  <p class="eyebrow">ORIENTATION DES CANDIDATS · SESSION 2027</p>
+  <h2 id="examSummaryTitle">Tableau récapitulatif des matières de composition</h2>
+  <p class="exam-intro">Repères de préparation pour les candidats aux concours du CAFOP et de l’INFAS, selon la filière choisie.</p>
+  <div class="exam-table-wrap">
+    <table class="exam-table">
+      <thead><tr><th>Concours / Filière</th><th>Matières de composition</th></tr></thead>
+      <tbody>
+        <tr><td>CAFOP – Instituteur adjoint</td><td>Français (étude de texte), Mathématiques, Culture générale. Une épreuve orale psychotechnique est également prévue.</td></tr>
+        <tr><td>INFAS – Infirmiers</td><td>Français, Culture générale, Biologie.</td></tr>
+        <tr><td>INFAS – Sages-femmes</td><td>Français, Culture générale, Biologie.</td></tr>
+        <tr><td>INFAS – Auxiliaires</td><td>Français, Mathématiques, Éducation civique et morale (ECM), Biologie.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="exam-note">Les matières peuvent varier selon le concours, la filière et l’avis officiel de la session. Les candidats doivent toujours vérifier les convocations et communiqués publiés par les autorités compétentes.</p>
 </section>
 <section class="pricing-note" id="demande-inscription" aria-labelledby="publicRequestTitle">
   <p class="eyebrow">ORIENTATION &amp; PRÉINSCRIPTION</p>
