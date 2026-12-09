@@ -5,6 +5,13 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  SUPABASE_ENVIRONMENT = "test"
+  SUPABASE_PROJECT_REF = "efwkgksgpcwjcjbzwtia"
+  PUBLIC_SITE_URL = "https://ls-psychopeda-test.netlify.app"
+  PUBLIC_SUPABASE_URL = "https://efwkgksgpcwjcjbzwtia.supabase.co"
+  SUPABASE_URL = "https://efwkgksgpcwjcjbzwtia.supabase.co"
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz"
+  ALLOWED_ORIGINS = "https://ls-psychopeda-test.netlify.app"
 
 [functions]
   node_bundler = "esbuild"
