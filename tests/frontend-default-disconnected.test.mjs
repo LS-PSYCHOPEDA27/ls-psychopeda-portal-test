@@ -46,5 +46,7 @@ test('public vitrine prioritizes pre-registration and mobile navigation uses a n
 test('public HTML begins with a doctype and contains no internal development banner or duplicate registration link', () => {
   assert.match(storefront, /^<!doctype html>/i);
   assert.doesNotMatch(storefront, /Vitrine de reprise locale préparée|Non déployée\./);
-  assert.equal((storefront.match(/href="#demande-inscription"/g) || []).length, 2);
+  assert.equal((storefront.match(/href="#demande-inscription"/g) || []).length, 4);
+  assert.match(storefront, /data-select-service="plan_cadenas"/);
+  assert.match(storefront, /data-select-service="moteur_urgence"/);
 });
