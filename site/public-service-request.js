@@ -8,6 +8,16 @@
   const leadSelect=$('publicLeadSource');
   const leadDetailWrap=$('publicLeadSourceDetailWrap');
   leadSelect.addEventListener('change',()=>{leadDetailWrap.classList.toggle('hidden',leadSelect.value!=='AUTRE');});
+  document.querySelectorAll('[data-select-service]').forEach(link=>{
+    link.addEventListener('click',()=>{
+      const service=link.getAttribute('data-select-service');
+      const selector=$('publicServiceType');
+      if(selector&&Array.from(selector.options).some(option=>option.value===service)){
+        selector.value=service;
+        selector.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+    });
+  });
   $('publicServiceType').addEventListener('change',()=>{ targetExam.required=$('publicServiceType').value==='registration'; });
   targetExam.required=$('publicServiceType').value==='registration';
   form.addEventListener('submit', async event => {
