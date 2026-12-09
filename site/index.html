@@ -177,6 +177,28 @@ footer{color:#a0a8b2}
     .exercise-option input{width:auto;margin-top:4px;accent-color:var(--orange)}
     .exercise-option span{font-size:14px}
     #exerciseQuotaStatus{font-weight:700}
+
+/* Tarifs publics — bloc positionné dans la partie basse de la vitrine */
+.public-pricing{margin:44px 0 34px;padding:clamp(22px,4vw,38px);border:1px solid rgba(255,145,75,.34);border-radius:28px;background:radial-gradient(ellipse at 95% 0%,rgba(255,116,23,.16),transparent 38%),linear-gradient(135deg,#1b242d,#171d25 62%,#20251f);box-shadow:0 18px 48px rgba(0,0,0,.22)}
+.public-pricing-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:22px}
+.public-pricing-head h2{margin:0;font-size:clamp(25px,3vw,34px)}
+.public-pricing-head p:not(.eyebrow){max-width:720px;color:#c3cbd3;margin:8px 0 0;font-size:14px}
+.public-pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.public-price-card{position:relative;padding:21px;border-radius:19px;border:1px solid rgba(255,255,255,.13);background:rgba(8,13,18,.62);min-width:0}
+.public-price-card.primary{background:linear-gradient(145deg,rgba(106,48,13,.72),rgba(35,29,25,.96));border-color:rgba(255,145,75,.55)}
+.public-price-card h3{margin:0 0 7px;font-size:17px}
+.public-price-card p{margin:0;color:#bdc6cf;font-size:13px;line-height:1.55}
+.public-price-amount{display:block;margin:13px 0 2px;color:#ffad75;font-size:clamp(25px,3vw,33px);font-weight:950;letter-spacing:-.6px}
+.public-price-caption{display:block;color:#aeb8c2;font-size:11px}
+.public-price-detail{margin-top:13px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);color:#e2e7ec;font-size:12px;line-height:1.6}
+.public-price-card .tag{margin-top:13px}
+.public-pricing-foot{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:20px;padding:18px 20px;border-radius:17px;background:rgba(13,107,60,.2);border:1px solid rgba(100,220,145,.2)}
+.public-pricing-foot p{margin:0;color:#d4e1d8;font-size:13px;max-width:760px}
+.public-pricing-foot .btn{flex-shrink:0;margin:0}
+.public-pricing-conditions{margin:15px 0 0;color:#aeb8c2;font-size:11px;line-height:1.6}
+@media(max-width:1000px){.public-pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.public-pricing-head{display:block}.public-pricing-grid{grid-template-columns:1fr}.public-pricing-foot{display:block}.public-pricing-foot .btn{margin-top:14px}.public-price-card{padding:19px}}
+
 </style>
 </head>
 <body>
@@ -241,7 +263,7 @@ footer{color:#a0a8b2}
 <span>CAP Instituteur</span><span>Éducateur professionnel</span><span>Exercices &amp; corrections</span><span>Accompagnement jusqu'aux résultats</span>
 </div>
 </section>
-<section aria-label="Informations sur les tarifs" class="pricing-note"><p class="eyebrow">INFORMATIONS &amp; INSCRIPTIONS</p><h2>Un parcours adapté à votre objectif</h2><p>Les programmes, modalités et tarifs vous sont présentés clairement par notre équipe avant toute confirmation.</p><a class="btn secondary" href="https://wa.me/2250708613175?text=Bonjour%20LS-PSYCHOPEDA%2C%20je%20souhaite%20recevoir%20les%20informations%20sur%20les%20formations%20et%20les%20tarifs." rel="noopener" target="_blank">Demander les informations</a></section>
+
 <section class="pricing-note" id="demande-inscription" aria-labelledby="publicRequestTitle">
   <p class="eyebrow">ORIENTATION &amp; PRÉINSCRIPTION</p>
   <h2 id="publicRequestTitle">Déposez votre demande</h2>
@@ -331,6 +353,77 @@ footer{color:#a0a8b2}
 <a class="btn" href="https://vgtfemtf.mychariow.shop" rel="noopener" target="_blank">Visiter la boutique ↗</a>
 </article>
 </section>
+
+<section class="public-pricing" id="tarifs" aria-labelledby="publicPricingTitle">
+  <div class="public-pricing-head">
+    <div>
+      <p class="eyebrow">TRANSPARENCE · ACCESSIBILITÉ · ENGAGEMENT</p>
+      <h2 id="publicPricingTitle">Nos prestations et nos tarifs</h2>
+      <p>Choisissez l'accompagnement adapté à votre objectif. Les montants sont affichés clairement pour vous permettre de préparer votre inscription en toute confiance.</p>
+    </div>
+  </div>
+  <div class="public-pricing-grid">
+    <article class="public-price-card primary">
+      <h3>CAP Instituteur · Formation complète</h3>
+      <p>Préparation structurée aux trois domaines : Logique, Statut général de la Fonction publique et Psychopédagogie.</p>
+      <strong class="public-price-amount">20 000 F CFA</strong>
+      <span class="public-price-caption">Scolarité complète</span>
+      <div class="public-price-detail"><b>Inscription : 2 000 F CFA</b><br><b>Total à prévoir : 22 000 F CFA</b><br>Scolarité payable en deux tranches de 10 000 F CFA.</div>
+      <span class="tag">Parcours complet</span>
+    </article>
+    <article class="public-price-card">
+      <h3>Formation · Une seule matière</h3>
+      <p>Pour travailler une matière ciblée selon votre besoin et votre concours.</p>
+      <strong class="public-price-amount">5 000 F CFA</strong>
+      <span class="public-price-caption">Scolarité par matière</span>
+      <div class="public-price-detail"><b>Inscription : 2 000 F CFA</b><br><b>Total à prévoir : 7 000 F CFA</b></div>
+      <span class="tag">Choix ciblé</span>
+    </article>
+    <article class="public-price-card">
+      <h3>Auscultation · Diagnostic personnalisé</h3>
+      <p>Un point sur votre profil, votre objectif et vos besoins prioritaires.</p>
+      <strong class="public-price-amount">1 000 F CFA</strong>
+      <span class="public-price-caption">Prestation de diagnostic</span>
+      <div class="public-price-detail">Orientation personnalisée après examen des informations transmises et validation de la demande.</div>
+    </article>
+    <article class="public-price-card">
+      <h3>PLAN-CADENAS</h3>
+      <p>Un cadre pour organiser vos révisions, fixer vos objectifs et structurer votre progression.</p>
+      <strong class="public-price-amount">1 000 F CFA</strong>
+      <span class="public-price-caption">Accès sur demande</span>
+      <div class="public-price-detail">Les modalités d'accompagnement sont précisées avant confirmation.</div>
+    </article>
+    <article class="public-price-card">
+      <h3>Guides Premium</h3>
+      <p>Des supports pédagogiques complémentaires pour renforcer votre préparation.</p>
+      <strong class="public-price-amount">5 000 F CFA</strong>
+      <span class="public-price-caption">Tarif des guides Premium</span>
+      <div class="public-price-detail">Disponibilité des titres et modalités de remise à confirmer auprès de l'équipe.</div>
+    </article>
+    <article class="public-price-card">
+      <h3>Moteur d'urgence</h3>
+      <p>Accompagnement intensif selon les places et les conditions de la session.</p>
+      <strong class="public-price-amount">1 000 F CFA</strong>
+      <span class="public-price-caption">Tarif annoncé · disponibilité à confirmer</span>
+      <div class="public-price-detail">Demandez confirmation des places et des conditions avant tout règlement.</div>
+      <span class="tag">Sur demande</span>
+    </article>
+    <article class="public-price-card">
+      <h3>Coffre-fort Premium</h3>
+      <p>Accès aux ressources réservées, selon les conditions d'ouverture du service.</p>
+      <strong class="public-price-amount">1 000 F CFA</strong>
+      <span class="public-price-caption">Tarif annoncé · activation à confirmer</span>
+      <div class="public-price-detail">L'accès et les ressources disponibles doivent être confirmés par l'équipe avant paiement.</div>
+      <span class="tag">Activation à confirmer</span>
+    </article>
+  </div>
+  <div class="public-pricing-foot">
+    <p><b>Prêt à commencer ?</b><br>Écrivez à l'équipe LS-PSYCHOPEDA pour confirmer votre parcours, les disponibilités et les modalités de règlement. Toute validation de paiement reste soumise à la vérification de votre dossier.</p>
+    <a class="btn" href="https://wa.me/2250708613175?text=Bonjour%20LS-PSYCHOPEDA%2C%20j%27ai%20consult%C3%A9%20vos%20tarifs.%20Je%20souhaite%20confirmer%20ma%20prestation%20et%20les%20modalit%C3%A9s%20d%27inscription." rel="noopener" target="_blank">Choisir ma prestation ↗</a>
+  </div>
+  <p class="public-pricing-conditions">À retenir : les frais d'inscription sont distincts de la scolarité. Aucun paiement n'est confirmé par l'envoi d'une demande en ligne. Pour les prestations soumises à disponibilité, attendez la confirmation de l'équipe avant tout règlement.</p>
+</section>
+
 <section class="info-band">
 <div><h3>Besoin d'un accompagnement personnalisé ?</h3><p>Écrivez à l'équipe LS-PSYCHOPEDA pour être orienté vers le bon module.</p></div>
 <a class="btn" href="https://wa.me/2250708613175?text=Bonjour%20LS-PSYCHOPEDA%2C%20j%27ai%20besoin%20d%27un%20accompagnement." rel="noopener" target="_blank">Contacter l'équipe ↗</a>
