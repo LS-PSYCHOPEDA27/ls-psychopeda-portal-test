@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151515">
+  <meta name="description" content="Espace personnel sécurisé des candidats LS-PSYCHOPEDA 2027.">
+  <title>Espace candidat — LS-PSYCHOPEDA 2027</title>
+  <style>
+    :root{--orange:#ff7417;--green:#146b3a;--dark:#11151b;--panel:#1b212a;--line:#343b46;--muted:#bac2cc;--white:#fff;--red:#ff8f84;--yellow:#ffd37a}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,rgba(255,116,23,.13),transparent 35%),var(--dark);color:var(--white);font:16px/1.55 Inter,Arial,sans-serif}
+    a{color:#ffae77}button,input{font:inherit}button{cursor:pointer}.shell{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:22px 0 56px}
+    header{display:flex;align-items:center;gap:14px;margin-bottom:26px}.logo{width:64px;height:64px;border-radius:14px;object-fit:cover}.brand{font-weight:900;color:var(--orange);font-size:17px;line-height:1.25}.slogan{color:#aeb5bf;font-size:11px;letter-spacing:1.4px;margin-top:3px}
+    .hero{padding:24px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(125deg,#202630,#171c23);margin-bottom:18px}.eyebrow{margin:0 0 8px;color:var(--orange);font-size:11px;letter-spacing:2px;font-weight:800}.hero h1{margin:0;font-size:clamp(25px,5vw,38px);line-height:1.15}.hero p{color:var(--muted);max-width:740px;margin:12px 0 0}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}.panel h2,.panel h3{margin:0 0 12px}.panel h2{font-size:20px}.panel h3{font-size:16px}.muted{color:var(--muted)}.small{font-size:12px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab{border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:#202630;color:#eee}.tab[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#1a1a1a;font-weight:800}
+    form{display:grid;gap:12px}label{display:block;font-size:13px;color:#d7dce2;margin-bottom:5px}input{width:100%;padding:12px 13px;border-radius:10px;border:1px solid #424b58;background:#10151b;color:#fff;outline:none}input:focus{border-color:var(--orange)}.btn{border:0;border-radius:999px;background:var(--orange);color:#171717;font-weight:800;padding:12px 18px}.btn.secondary{background:#e6e8eb;color:#181818}.btn.ghost{background:transparent;color:#fff;border:1px solid var(--line)}.btn:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}.hidden{display:none!important}.status{min-height:22px;margin:8px 0 0;font-size:13px}.status.error{color:var(--red)}.status.ok{color:#8de3a8}.warning{border-left:3px solid var(--yellow);padding:10px 12px;background:rgba(255,211,122,.07);color:#f4dca8;font-size:13px;border-radius:8px;margin-top:14px}
+    .stat{padding:15px;border-radius:14px;background:#121820;border:1px solid #313946}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:18px;margin-top:5px;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:480px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#dce1e8}.pill{display:inline-block;border:1px solid var(--line);padding:3px 8px;border-radius:99px;font-size:11px}.list{display:grid;gap:10px}.item{padding:12px;border:1px solid var(--line);border-radius:12px;background:#151b22}.item strong{display:block}.empty{color:#aeb6c0;font-size:13px;padding:12px 0}.foot{margin-top:24px;color:#9099a4;text-align:center;font-size:12px}
+    @media(max-width:720px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.shell{width:min(100% - 20px,1080px)}.hero,.panel{padding:17px}.logo{width:54px;height:54px}}
+  
+    .lesson{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+    .lesson h4{margin:4px 0 8px}
+    .lesson-content{white-space:pre-wrap;line-height:1.65;font-size:14px;color:#dbe2e9}
+    select,textarea{width:100%;padding:12px 13px;border-radius:10px;border:1px solid #424b58;background:#10151b;color:#fff;outline:none}
+    select:focus,textarea:focus{border-color:var(--orange)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <img class="logo" src="./LS-PSYCHOPEDA_logo_officiel.jpg" alt="Logo officiel LS-PSYCHOPEDA">
+    <div><div class="brand">LS-PSYCHOPEDA 2027</div><div class="slogan">RÉFLÉCHIR • APPRENDRE • RÉUSSIR</div></div>
+  </header>
+  <section class="hero">
+    <p class="eyebrow">PORTAIL PERSONNEL</p>
+    <h1>Espace candidat</h1>
+    <p>Consultez votre dossier, vos paiements et les informations validées par la Direction. Dans cette copie de test, la création de compte est suspendue jusqu’au raccordement du contrôle de dossier validé. La connexion reste disponible pour les comptes test déjà provisionnés.</p>
+  </section>
+
+  <section id="authPanel" class="grid">
+    <article class="panel">
+      <h2>Connexion</h2>
+      <p class="muted small">Utilisez le numéro de téléphone et le mot de passe de votre compte candidat.</p>
+      <form id="loginForm">
+        <div><label for="loginPhone">Téléphone (+225 suivi de 10 chiffres)</label><input id="loginPhone" type="tel" autocomplete="username" placeholder="+2250700000000" required></div>
+        <div><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+        <button class="btn" id="loginButton" type="submit">Me connecter</button>
+      </form>
+      <p id="loginStatus" class="status" role="status"></p>
+      <p class="muted small">Mot de passe oublié ou numéro à corriger ? Contactez la Direction. Le personnel ne doit jamais vous demander votre mot de passe.</p>
+    </article>
+    <article class="panel">
+      <h2>Créer mon compte candidat</h2>
+      <p class="muted small">Aucun frais d’inscription n’est demandé ici. Votre dossier de 2 000 F CFA doit déjà être validé par la Direction.</p>
+      <form id="signupForm">
+        <div><label for="signupName">Nom et prénoms</label><input id="signupName" type="text" maxlength="160" autocomplete="name" required disabled></div>
+        <div><label for="signupPhone">Téléphone associé à votre demande préalable</label><input id="signupPhone" type="tel" autocomplete="tel" placeholder="+2250700000000" required disabled></div>
+        <div><label for="signupPassword">Choisir un mot de passe (10 caractères minimum)</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="10" required disabled></div>
+        <div><label for="signupPassword2">Confirmer le mot de passe</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="10" required disabled></div>
+        <button class="btn secondary" id="signupButton" type="submit" disabled>Création de compte indisponible en mode aperçu</button>
+      </form>
+      <div id="otpPanel" class="warning hidden">
+        <p>Un code de vérification a été demandé pour <strong id="otpPhone"></strong>.</p>
+        <form id="otpForm"><label for="signupOtp">Code SMS à 6 chiffres</label><input id="signupOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><button class="btn secondary" id="otpVerifyButton" type="submit">Vérifier le numéro et activer le compte</button></form>
+      </div>
+      <p id="signupStatus" class="status" role="status"></p>
+      <div class="warning">Une demande d’inscription préalable est obligatoire. Après vérification SMS, le compte est créé avec une inscription en attente de validation administrative. Aucun cours n’est débloqué avant approbation et vérification des paiements. Le code SMS doit être configuré et testé dans Supabase Auth.</div>
+    </article>
+
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><p class="eyebrow">MON COMPTE</p><h2 id="welcomeTitle">Bienvenue</h2><p id="welcomeSub" class="muted small">Vos informations personnelles.</p></div>
+        <button class="btn ghost" id="logoutButton" type="button">Déconnexion</button>
+      </div>
+      <div class="stats" style="margin-top:16px">
+        <div class="stat"><span>Identifiant candidat</span><strong id="candidateCode">En cours d’attribution</strong></div>
+        <div class="stat"><span>État de l’inscription</span><strong id="registrationStatus">Vérification…</strong></div>
+        <div class="stat"><span>Formation indiquée</span><strong id="candidateCourse">À confirmer</strong></div>
+      </div>
+      <p id="dashboardStatus" class="status" role="status"></p>
+    </div>
+    <div class="tabs" role="group" aria-label="Rubriques de l'espace candidat">
+      <button class="tab" data-tab="overview" aria-pressed="true" type="button">Accueil</button>
+      <button class="tab" data-tab="payments" aria-pressed="false" type="button">Mes paiements</button>
+      <button class="tab" data-tab="courses" aria-pressed="false" type="button">Ma formation</button>
+      <button class="tab" data-tab="announcements" aria-pressed="false" type="button">Annonces</button>
+      <button class="tab" data-tab="support" aria-pressed="false" type="button">Assistance</button>
+      <button class="tab hidden" id="adminTabButton" data-tab="admin" aria-pressed="false" type="button">Administration</button>
+    </div>
+    <div id="tab-overview" class="grid">
+      <article class="panel"><h3>Mon dossier</h3><div class="list" id="dossierDetails"><p class="empty">Chargement du dossier…</p></div></article>
+      <article class="panel"><h3>Mes services et livrables</h3><div id="candidateServiceHistory" class="list"><p class="empty">Chargement des services…</p></div></article>
+      <article class="panel"><h3>Ma scolarité</h3><div class="list" id="tuitionDetails"><p class="empty">Chargement des informations…</p></div><p class="muted small">Le solde restant sera affiché lorsque le montant exact dû pour votre formation aura été confirmé dans votre dossier. Les paiements en attente ou rejetés ne sont pas déduits.</p></article>
+    </div>
+    <div id="tab-payments" class="panel hidden">
+      <h3>Déclarer un paiement manuel</h3>
+      <p class="muted small">Effectuez le règlement auprès de la Direction ou de l’opérateur indiqué dans les consignes officielles, puis transmettez votre référence et le justificatif. Aucun accès n’est débloqué avant validation administrative.</p>
+      <section class="item" style="margin:14px 0">
+        <h3>Demander une Auscultation</h3>
+        <p class="muted small">Cette demande est réservée aux candidats connectés. Elle doit être créée avant de déclarer le paiement de 1 000 F CFA.</p>
+        <form id="diagnosticRequestForm">
+          <div><label for="diagnosticFullName">Nom et prénoms</label><input id="diagnosticFullName" maxlength="120" required></div>
+          <div><label for="diagnosticDiploma">Diplôme obtenu</label><input id="diagnosticDiploma" maxlength="120" required></div>
+          <div><label for="diagnosticPhone">Téléphone du compte</label><input id="diagnosticPhone" type="tel" required></div>
+          <div><label for="diagnosticLeadSource">Comment avez-vous connu LS-PSYCHOPEDA ?</label><select id="diagnosticLeadSource"><option value="SITE_WEB">Site internet</option><option value="FACEBOOK">Facebook</option><option value="YOUTUBE">YouTube</option><option value="WHATSAPP">WhatsApp</option><option value="SMS">SMS</option><option value="EMAIL">E-mail</option><option value="PARRAINAGE">Parrainage</option><option value="AUTRE">Autre</option></select></div>
+          <div><label for="diagnosticTargetExam">Concours visé</label><input id="diagnosticTargetExam" maxlength="160" required></div>
+          <div><label for="diagnosticPriority">Besoin prioritaire</label><select id="diagnosticPriority" required><option value="">Sélectionner</option><option>Logique</option><option>Statut général de la Fonction publique</option><option>Psychopédagogie</option><option>OPAJ</option><option>Culture générale</option><option>Orientation générale</option></select></div>
+          <div><label for="diagnosticDetails">Précisions (facultatif)</label><textarea id="diagnosticDetails" rows="2" maxlength="1500"></textarea></div>
+          <button class="btn secondary" id="diagnosticRequestButton" type="submit">Enregistrer ma demande</button>
+        </form>
+        <p id="diagnosticRequestStatus" class="status" role="status"></p>
+      </section>
+      <form id="manualPaymentForm">
+        <div><label for="manualService">Service à régler</label><select id="manualService" required><option value="scolarite">Scolarité — 20 000 F CFA</option><option value="inscription">Inscription — 2 000 F CFA</option><option value="auscultation" disabled>Auscultation — créer d’abord une demande</option><option value="plan_cadenas">PLAN-CADENAS — 1 000 F CFA</option><option value="moteur_urgence">Moteur d’urgence — 1 000 F CFA</option><option value="coffre_fort">Coffre-fort — 1 000 F CFA</option><option value="guides_premium">Guides Premium — 5 000 F CFA</option></select></div>
+        <div id="manualInscriptionWrap" class="hidden"><label for="manualInscription">Inscription concernée par cette scolarité</label><select id="manualInscription"><option value="">Aucune inscription disponible</option></select><p class="muted small">La scolarité est rattachée à une inscription précise. Les droits pédagogiques restent soumis à la validation administrative.</p></div>
+        <div id="manualServiceRequestWrap" class="hidden"><label for="manualServiceRequest">Demande de service à régler</label><select id="manualServiceRequest"><option value="">Aucune demande disponible</option></select><p class="muted small">Déposez d’abord une demande depuis la vitrine. Seules vos demandes non réglées apparaissent ici.</p></div>
+        <div id="manualAmountWrap"><label for="manualAmount">Montant versé</label><select id="manualAmount"><option value="10000">10 000 F CFA — avance</option><option value="20000">20 000 F CFA — scolarité complète</option></select></div>
+        <div><label for="manualMethod">Moyen de paiement</label><select id="manualMethod" required><option value="wave">Wave</option><option value="mtn_momo">MTN Mobile Money</option><option value="orange_money">Orange Money</option><option value="manual">Paiement manuel / espèces</option></select></div>
+        <div><label for="manualReference">Référence de transaction / reçu</label><input id="manualReference" maxlength="100" minlength="3" required placeholder="Référence figurant sur votre reçu"></div>
+        <div><label for="manualProof">Justificatif (PDF, PNG ou JPEG — 5 Mo maximum)</label><input id="manualProof" type="file" accept="application/pdf,image/png,image/jpeg" required></div>
+        <button class="btn" id="manualPaymentButton" type="submit">Transmettre mon paiement</button>
+      </form>
+      <p id="manualPaymentStatus" class="status" role="status"></p>
+      <div class="warning">La transmission d’un justificatif ne vaut pas confirmation du paiement. La Direction doit le vérifier avant tout déblocage.</div>
+      <h3 style="margin-top:24px">Historique des paiements</h3><div id="paymentList" class="table-wrap"><p class="empty">Chargement…</p></div>
+      <section class="item" style="margin-top:18px"><h3>Demander le réexamen d’un paiement</h3><p class="muted small">Cette demande ouvre une vérification administrative. Elle ne déclenche aucun remboursement automatique ni changement d’accès.</p><form id="paymentAdjustmentForm"><label for="adjustmentPayment">Paiement concerné</label><select id="adjustmentPayment" required><option value="">Chargement…</option></select><label for="adjustmentType">Motif</label><select id="adjustmentType"><option value="refund">Demande de remboursement</option><option value="cancellation">Annulation</option><option value="dispute">Contestation</option><option value="duplicate_review">Paiement en double</option><option value="amount_correction">Correction de montant</option></select><label for="adjustmentAmount">Montant concerné (facultatif, F CFA)</label><input id="adjustmentAmount" type="number" min="1" step="1"><label for="adjustmentReason">Explication</label><textarea id="adjustmentReason" rows="3" maxlength="2000" required></textarea><button class="btn" id="adjustmentSubmitButton" type="submit">Transmettre au service administratif</button></form><p id="adjustmentStatus" class="status" role="status"></p><div id="candidateAdjustmentList" class="list"><p class="empty">Demandes de réexamen non chargées.</p></div></section>
+    </div>
+    <div id="tab-courses" class="panel hidden"><h3>Ma salle de formation</h3><p id="courseAccessStatus" class="muted">Vérification de vos droits d’accès…</p><h4>Cours publiés</h4><div id="courseCatalog" class="list"><p class="empty">Chargement…</p></div><h4>Vidéothèque pédagogique</h4><div id="candidateVideoCatalog" class="list"><p class="empty">Chargement des vidéos…</p></div><h4>Devoirs et évaluations</h4><div id="candidateHomeworkList" class="list"><p class="empty">Chargement des devoirs…</p></div><h4>Documents de formation</h4><div id="courseDocuments" class="list"><p class="empty">Chargement…</p></div><p class="warning">Les contenus visibles dépendent exclusivement des paiements confirmés et du mode d’accès attribué par la Direction. En mode veille, aucun document n’est téléchargeable.</p></div>
+    <div id="tab-support" class="panel hidden">
+      <h3>Assistance LS-PSYCHOPEDA</h3>
+      <p class="muted small">Décrivez un problème lié au compte, à l’inscription, au paiement, aux cours, aux documents ou à un service. Vos demandes restent privées dans votre espace candidat.</p>
+      <form id="supportTicketForm" class="item">
+        <label for="supportCategory">Catégorie</label><select id="supportCategory" required><option value="compte_otp">Compte / code SMS</option><option value="inscription">Inscription</option><option value="paiement">Paiement</option><option value="acces_cours">Accès aux cours</option><option value="document">Document</option><option value="service">Service complémentaire</option><option value="technique">Problème technique</option><option value="autre">Autre</option></select>
+        <label for="supportSubject">Objet</label><input id="supportSubject" maxlength="180" minlength="4" required>
+        <label for="supportDescription">Description</label><textarea id="supportDescription" rows="4" maxlength="5000" minlength="5" required></textarea>
+        <button class="btn" id="supportSubmitButton" type="submit">Envoyer ma demande</button>
+      </form>
+      <p id="supportTicketStatus" class="status" role="status"></p>
+      <h4>Mes demandes et réponses</h4><button class="btn ghost" id="refreshSupportTickets" type="button">Actualiser</button>
+      <div id="candidateSupportTicketList" class="list"><p class="empty">Aucune demande chargée.</p></div>
+    </div>
+    <div id="tab-admin" class="panel hidden"><h3>Tableau de pilotage</h3><button class="btn ghost" id="refreshAdminMetrics" type="button">Actualiser les indicateurs</button><div id="adminMetrics" class="grid"><p class="empty">Indicateurs non chargés.</p></div><p class="muted small">Les chiffres sont calculés à partir des enregistrements réellement présents. Les activités WhatsApp ne sont pas incluses dans ces statistiques du portail.</p><h3>Validation des paiements — Direction</h3><p class="muted small">Cette rubrique est réservée aux comptes portant le rôle administrateur.</p><button class="btn ghost" id="refreshAdminPayments" type="button">Actualiser les paiements</button><div id="adminPaymentList" class="list"><p class="empty">Chargement…</p></div><h3 style="margin-top:26px">Demandes d’inscription et services</h3><button class="btn ghost" id="refreshAdminRequests" type="button">Actualiser les demandes</button><div id="adminServiceRequestList" class="list"><p class="empty">Demandes non chargées.</p></div><h3 style="margin-top:26px">Remboursements, annulations et contestations</h3><button class="btn ghost" id="refreshAdminAdjustments" type="button">Actualiser les demandes</button><div id="adminAdjustmentList" class="list"><p class="empty">Demandes non chargées.</p></div><h3 style="margin-top:26px">Moteur d’urgence — campagnes et places</h3><button class="btn ghost" id="refreshAdminUrgentEngine" type="button">Actualiser les campagnes</button><div id="adminUrgentEngineList" class="list"><p class="empty">Campagnes non chargées.</p></div>
+        <form id="urgentCampaignForm" class="item"><h4>Configurer une campagne (inactive par défaut)</h4><label for="urgentCampaignCode">Code de campagne</label><input id="urgentCampaignCode" maxlength="80" required><label for="urgentCampaignTitle">Titre</label><input id="urgentCampaignTitle" maxlength="180" required><label for="urgentCampaignCapacity">Nombre de places (maximum 15)</label><input id="urgentCampaignCapacity" type="number" min="1" max="15" value="15" required><label for="urgentCampaignStart">Début</label><input id="urgentCampaignStart" type="datetime-local" required><label for="urgentCampaignEnd">Fin</label><input id="urgentCampaignEnd" type="datetime-local" required><label><input id="urgentCampaignActive" type="checkbox" style="width:auto"> Activer la campagne sur la période indiquée</label><button class="btn" id="urgentCampaignSave" type="submit">Enregistrer la campagne</button></form>
+        <h3 style="margin-top:26px">Assistance et incidents</h3><button class="btn ghost" id="refreshAdminSupportTickets" type="button">Actualiser les tickets</button><div id="adminSupportTicketList" class="list"><p class="empty">Tickets non chargés.</p></div><h3 style="margin-top:26px">Demandes d’Auscultation</h3>
+        <div id="adminDiagnosticRequests" class="list"><p class="empty">Demandes non chargées.</p></div>
+        <h3 style="margin-top:26px">Validation des inscriptions</h3><button class="btn ghost" id="refreshAdminInscriptions" type="button">Actualiser les inscriptions</button><div id="adminInscriptionList" class="list"><p class="empty">Inscriptions non chargées.</p></div><h3 style="margin-top:26px">Devoirs et évaluations</h3><button class="btn ghost" id="refreshAdminHomework" type="button">Actualiser les devoirs</button><div id="adminHomeworkList" class="list"><p class="empty">Devoirs non chargés.</p></div>
+        <form id="adminHomeworkForm" class="item"><h4>Créer / modifier un devoir</h4><label for="homeworkTitle">Titre</label><input id="homeworkTitle" maxlength="180" required><label for="homeworkSubject">Matière</label><select id="homeworkSubject"><option value="logique">Logique</option><option value="sgfp">SGFP</option><option value="psychopedagogie">Psychopédagogie</option><option value="opaj">OPAJ</option><option value="culture_generale">Culture générale</option></select><label for="homeworkFormation">Formation</label><input id="homeworkFormation" maxlength="160" required><label for="homeworkType">Type</label><select id="homeworkType"><option value="devoir">Devoir</option><option value="evaluation">Évaluation</option><option value="examen_blanc">Examen blanc</option><option value="positionnement">Positionnement</option></select><label for="homeworkDue">Date limite (facultative)</label><input id="homeworkDue" type="datetime-local"><label for="homeworkInstructions">Consignes</label><textarea id="homeworkInstructions" rows="5" maxlength="12000" required></textarea><label><input id="homeworkPublish" type="checkbox" style="width:auto"> Publier aux candidats autorisés</label><button class="btn" id="homeworkSaveButton" type="submit">Enregistrer le devoir</button></form>
+        <h3 style="margin-top:26px">Vidéothèque pédagogique</h3><button class="btn ghost" id="refreshAdminVideos" type="button">Actualiser les vidéos</button><div id="adminVideoList" class="list"><p class="empty">Vidéos non chargées.</p></div>
+        <form id="adminVideoForm" class="item"><h4>Créer / modifier une vidéo</h4><label for="videoTitle">Titre</label><input id="videoTitle" maxlength="180" required><label for="videoSubject">Matière</label><select id="videoSubject"><option value="logique">Logique</option><option value="sgfp">SGFP</option><option value="psychopedagogie">Psychopédagogie</option><option value="opaj">OPAJ</option><option value="culture_generale">Culture générale</option></select><label for="videoFormation">Formation (obligatoire pour contenu protégé)</label><input id="videoFormation" maxlength="160"><label for="videoContentType">Type</label><select id="videoContentType"><option value="cours">Cours</option><option value="correction">Correction</option><option value="methodologie">Méthodologie</option><option value="evaluation">Évaluation</option><option value="rattrapage">Rattrapage</option></select><label for="videoProvider">Fournisseur vidéo</label><select id="videoProvider"><option value="unconfigured">Non configuré</option><option value="youtube_unlisted">YouTube non répertorié</option><option value="vimeo">Vimeo</option><option value="self_hosted">Hébergement propre</option><option value="other">Autre</option></select><label for="videoUrl">URL de lecture HTTPS</label><input id="videoUrl" type="url" maxlength="2000"><label for="videoAccessLevel">Accès</label><select id="videoAccessLevel"><option value="free">Gratuit</option><option value="partial">Partiel</option><option value="full">Complet</option></select><label for="videoPosition">Ordre</label><input id="videoPosition" type="number" min="0" value="0"><label><input id="videoPublish" type="checkbox" style="width:auto"> Publier (possible seulement si fournisseur et URL sont configurés)</label><button class="btn" id="videoSaveButton" type="submit">Enregistrer la vidéo</button></form>
+        <h3 style="margin-top:26px">Gestion des cours et leçons</h3>
+        <button class="btn ghost" id="refreshAdminCourses" type="button">Actualiser les cours</button>
+        <div id="adminCourseList" class="list"><p class="empty">Cours non chargés.</p></div>
+        <form id="adminCourseForm" class="item">
+          <h4>Créer un cours</h4>
+          <label for="courseSubject">Matière</label><select id="courseSubject"><option value="logique">Logique</option><option value="sgfp">Statut général de la Fonction publique</option><option value="psychopedagogie">Psychopédagogie</option><option value="opaj">OPAJ</option><option value="culture_generale">Culture générale</option></select>
+          <label for="courseFormation">Formation concernée (ex. CAP Instituteur)</label><input id="courseFormation" maxlength="160" required><label for="courseTitle">Titre du cours</label><input id="courseTitle" maxlength="180" required>
+          <label for="courseDescription">Description</label><textarea id="courseDescription" rows="2" maxlength="2000"></textarea>
+          <label for="courseAccessLevel">Niveau d’accès</label><select id="courseAccessLevel"><option value="free">Gratuit</option><option value="partial">Partiel</option><option value="full">Complet</option></select>
+          <label style="display:flex;gap:8px;align-items:center"><input id="coursePublish" type="checkbox" style="width:auto"> Publier</label>
+          <button class="btn" id="courseSaveButton" type="submit">Enregistrer le cours</button>
+        </form>
+        <form id="adminLessonForm" class="item">
+          <h4>Créer une leçon</h4>
+          <label for="lessonCourse">Cours</label><select id="lessonCourse" required><option value="">Créer ou charger un cours d’abord</option></select>
+          <label for="lessonTitle">Titre de la leçon</label><input id="lessonTitle" maxlength="180" required>
+          <label for="lessonBody">Contenu pédagogique</label><textarea id="lessonBody" rows="7" maxlength="30000" required></textarea>
+          <label for="lessonPosition">Ordre</label><input id="lessonPosition" type="number" min="0" value="0">
+          <label for="lessonAccessLevel">Niveau d’accès</label><select id="lessonAccessLevel"><option value="free">Gratuit</option><option value="partial">Partiel</option><option value="full">Complet</option></select>
+          <label style="display:flex;gap:8px;align-items:center"><input id="lessonPublish" type="checkbox" style="width:auto"> Publier</label>
+          <button class="btn" id="lessonSaveButton" type="submit">Enregistrer la leçon</button>
+        </form>
+        <h3 style="margin-top:26px">Bibliothèque des documents pédagogiques</h3>
+        <div id="adminDocumentList" class="list"><p class="empty">Documents non chargés.</p></div>
+        <form id="adminDocumentForm" class="item">
+          <h4>Ajouter un document</h4>
+          <label for="documentTitle">Titre du document</label><input id="documentTitle" maxlength="180" required>
+          <label for="documentDescription">Description</label><textarea id="documentDescription" rows="2" maxlength="2000"></textarea>
+          <label for="documentCourse">Formation / cours associé</label><select id="documentCourse"><option value="">Document général</option></select>
+          <label for="documentAccessLevel">Niveau d’accès</label><select id="documentAccessLevel"><option value="free">Gratuit</option><option value="partial">Partiel</option><option value="full">Complet</option></select>
+          <label style="display:flex;gap:8px;align-items:center"><input id="documentPremium" type="checkbox" style="width:auto"> Document Premium (déblocage individuel)</label>
+          <label for="documentFile">Fichier PDF, JPG ou PNG (20 Mo maximum)</label><input id="documentFile" type="file" accept="application/pdf,image/jpeg,image/png" required>
+          <button class="btn" id="documentUploadButton" type="submit">Téléverser et publier le document</button>
+        </form>
+        <h3 style="margin-top:26px">Gestion des exercices quotidiens</h3>
+        <button class="btn ghost" id="refreshAdminExercises" type="button">Actualiser les exercices</button>
+        <div id="adminExerciseList" class="list"><p class="empty">Exercices non chargés.</p></div>
+        <form id="adminExerciseForm" class="item">
+          <h4>Créer un QCM quotidien</h4>
+          <label for="exerciseDate">Date</label><input id="exerciseDate" type="date" required>
+          <label for="exerciseSubject">Matière</label><select id="exerciseSubject"><option value="logique">Logique</option><option value="sgfp">SGFP</option><option value="psychopedagogie">Psychopédagogie</option></select>
+          <label for="exerciseTitle">Titre</label><input id="exerciseTitle" maxlength="180" required>
+          <label for="exerciseQuestion">Énoncé</label><textarea id="exerciseQuestion" rows="3" maxlength="4000" required></textarea>
+          <label for="exerciseOption0">Choix A</label><input id="exerciseOption0" maxlength="500" required>
+          <label for="exerciseOption1">Choix B</label><input id="exerciseOption1" maxlength="500" required>
+          <label for="exerciseOption2">Choix C</label><input id="exerciseOption2" maxlength="500" required>
+          <label for="exerciseOption3">Choix D</label><input id="exerciseOption3" maxlength="500" required>
+          <label for="exerciseAnswerIndex">Bonne réponse</label><select id="exerciseAnswerIndex"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+          <label for="exerciseExplanation">Explication et correction</label><textarea id="exerciseExplanation" rows="4" maxlength="5000" required></textarea>
+          <label style="display:flex;gap:8px;align-items:center"><input id="exercisePublish" type="checkbox" style="width:auto"> Publier après validation pédagogique</label>
+          <button class="btn" id="exerciseSaveButton" type="submit">Enregistrer le QCM</button>
+        </form>
+        <h3 style="margin-top:26px">Publication des annonces</h3>
+        <form id="adminAnnouncementForm" class="item">
+          <label for="announcementTitle">Titre</label><input id="announcementTitle" maxlength="180" required>
+          <label for="announcementBody">Contenu</label><textarea id="announcementBody" rows="4" maxlength="8000" required></textarea>
+          <label for="announcementAudience">Public</label><select id="announcementAudience"><option value="all">Tous les visiteurs</option><option value="candidates">Candidats connectés et actifs</option></select>
+          <label style="display:flex;gap:8px;align-items:center"><input id="announcementPublish" type="checkbox" style="width:auto"> Publier immédiatement</label>
+          <button class="btn" id="announcementSaveButton" type="submit">Enregistrer l’annonce</button>
+        </form>
+        <div id="adminAnnouncementsList" class="list"><p class="empty">Annonces non chargées.</p></div>
+        <h3 style="margin-top:26px">Coffre-fort et accès Premium</h3><p class="muted small">Après confirmation du paiement, choisissez le document Premium à ouvrir pour ce candidat. Les droits sont inscrits dans la base et vérifiés par RLS.</p><button class="btn ghost" id="refreshAdminPremium" type="button">Actualiser les paiements Premium</button><div id="adminPremiumList" class="list"><p class="empty">Droits Premium non chargés.</p></div><p id="adminPaymentStatus" class="status" role="status"></p></div>
+    <div id="tab-announcements" class="panel hidden"><h3>Annonces de la Direction</h3><div id="announcementList" class="list"><p class="empty">Chargement…</p></div></div>
+    <div class="panel" style="margin-top:16px"><h3>Assistance</h3><p class="muted small">Pour une correction de dossier, un changement de numéro ou une récupération de compte, contactez la Direction. Ne communiquez jamais votre mot de passe.</p><a class="btn secondary" href="https://wa.me/2250708613175" target="_blank" rel="noopener">Contacter la Direction sur WhatsApp</a></div>
+  </section>
+  <p class="foot">LS-PSYCHOPEDA 2027 · Réfléchir • Apprendre • Réussir</p>
+</div>
+<script src="./candidate-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script type="module" src="./candidate-portal.js"></script>
+</body>
+</html>
