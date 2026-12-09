@@ -1,13 +1,12 @@
 (() => {
-  const box=document.getElementById('publicAnnouncementsList');
-  if(!box)return;
-  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
-  fetch('/.netlify/functions/public-list-announcements')
-    .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'Annonces indisponibles.');return data;})
-    .then(data=>{
-      box.replaceChildren();
-      if(!data.announcements?.length){box.append(make('p','note','Aucune nouvelle annonce publique pour le moment.'));return;}
-      for(const item of data.announcements){const card=make('article','card');card.append(make('h3','',item.title));card.append(make('p','',item.body));card.append(make('small','note',new Intl.DateTimeFormat('fr-FR').format(new Date(item.publish_at))));box.append(card);}
-    })
-    .catch(error=>{box.replaceChildren(make('p','note',error.message||'Informations indisponibles.'));});
+ const box=document.getElementById('publicAnnouncementsList'),ticker=document.getElementById('publicAnnouncementsTicker'),lead=document.getElementById('newsroomLead'),count=document.getElementById('publicAnnouncementsCount');if(!box)return;
+ const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
+ const dateLabel=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'Date à confirmer':new Intl.DateTimeFormat('fr-FR',{dateStyle:'long'}).format(d);};
+ fetch('/.netlify/functions/public-list-announcements',{headers:{Accept:'application/json'}}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Fil d’information indisponible.');return d;}).then(d=>{
+ const items=Array.isArray(d.announcements)?d.announcements:[];box.replaceChildren();if(count)count.textContent=items.length+' publication'+(items.length>1?'s':'');
+ if(!items.length){box.append(make('p','note','La rédaction prépare ses premières publications. Revenez bientôt pour les nouvelles de la Direction.'));if(ticker)ticker.textContent='Aucun flash publié pour le moment.';return;}
+ if(ticker)ticker.textContent=items.slice(0,3).map(x=>x.title).join('  •  ');
+ if(lead)lead.replaceChildren(make('span','newsroom-kicker','À LA UNE'),make('h3','',items[0].title),make('p','',items[0].body),make('small','',dateLabel(items[0].publish_at)));
+ for(const item of items){const card=make('article','newsroom-item');card.append(make('h4','',item.title),make('p','',item.body),make('small','',dateLabel(item.publish_at)));box.append(card);}
+ }).catch(()=>{box.replaceChildren(make('p','note','Le fil d’information est temporairement indisponible. La rédaction rétablit la liaison avec la Direction.'));if(ticker)ticker.textContent='Liaison éditoriale en cours de rétablissement.';if(count)count.textContent='Fil temporairement indisponible';});
 })();
