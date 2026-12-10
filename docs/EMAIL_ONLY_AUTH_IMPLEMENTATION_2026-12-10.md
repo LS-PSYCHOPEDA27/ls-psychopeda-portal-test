@@ -8,7 +8,7 @@ Cible de recette : dépôt `LS-PSYCHOPEDA27/ls-psychopeda-portal-test`, branche 
 - Connexion : e-mail + mot de passe.
 - Exercices quotidiens : liste, quota, soumission et correction réservés à une session e-mail confirmée et à un profil candidat/admin actif.
 - Les demandes de service imposent un e-mail valide. Le téléphone conservé sur certains formulaires est uniquement un moyen de contact, jamais un identifiant ou un facteur d’authentification.
-- Les demandes publiques, Auscultations, tickets d’assistance et réponses de candidats sont ajoutés à la file sécurisée `email_notification_outbox`, destinataires : `ls-psychopeda.contact@gmail.com` et `agnimeladouaikpajb8@gmail.com`.
+- Les demandes publiques, Auscultations, tickets et réponses d’assistance, justificatifs de paiement, demandes de réexamen et remises de devoirs sont ajoutés à la file sécurisée `email_notification_outbox`, destinataires : `ls-psychopeda.contact@gmail.com` et `agnimeladouaikpajb8@gmail.com`.
 
 ## Fichiers de code touchés
 - `site/espace-candidat.html`
@@ -16,6 +16,10 @@ Cible de recette : dépôt `LS-PSYCHOPEDA27/ls-psychopeda-portal-test`, branche 
 - `site/index.html`
 - `site/public-exercises.js`
 - `site/public-service-request.js`
+- `netlify/functions/candidate-list-service-requests.mjs`
+- `netlify/functions/candidate-request-payment-adjustment.mjs`
+- `netlify/functions/candidate-submit-homework.mjs`
+- `netlify/functions/submit-manual-payment.mjs`
 - `netlify/shared/candidate-auth.mjs`
 - `netlify/shared/daily-exercise-auth.mjs`
 - `netlify/shared/service-request-contract.mjs`
