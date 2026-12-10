@@ -17,6 +17,6 @@ export async function getVerifiedExerciseVisitor(event) {
   if (!profile || !['candidate', 'admin'].includes(profile.role) || profile.access_mode !== 'active') return { ok: false, statusCode: 403, error: 'Accès aux exercices réservé aux comptes candidats actifs.' };
   const secret = process.env.DAILY_EXERCISE_HMAC_SECRET;
   if (!secret || secret.length < 32) throw new Error('DAILY_EXERCISE_HMAC_SECRET_MISSING');
-  const visitorKeyHash = createHmac('sha256', secret).update(user.id).digest('hex');
+  const visitorKeyHash = createHmac('sha256', secret).update(user.email.trim().toLowerCase()).digest('hex');
   return { ok: true, user, email: user.email.toLowerCase(), visitorKeyHash };
 }
