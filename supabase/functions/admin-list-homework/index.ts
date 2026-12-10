@@ -13,7 +13,7 @@ Deno.serve(async(req:Request)=>{
   try{
     const auth=await admin(req);
     if(!auth.ok)return reply(auth.status,{ok:false,error:auth.error},headers);
-    const result=await db("homework_assignments?select=*,homework_submissions(id,user_id,status,submission_text,feedback,grade,submitted_at,returned_at)&order=created_at.desc&limit=300");
+    const result=await db("homework_assignments?select=*,homework_submissions(id,user_id,status,submission_text,feedback,grade,submitted_at,returned_at)&order=created_at.desc&limit=1000");
     if(!result.ok)throw new Error("HOMEWORK_ADMIN_LIST_FAILED");
     return reply(200,{ok:true,assignments:await result.json()},headers);
   }catch(error){
