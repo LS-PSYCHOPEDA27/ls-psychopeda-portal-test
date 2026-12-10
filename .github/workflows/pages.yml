@@ -33,6 +33,14 @@ jobs:
           node-version: 22
 
       - name: Vérifier et construire
+        env:
+          SUPABASE_ENVIRONMENT: production
+          SUPABASE_PROJECT_REF: gsjuduwnqnrpaxrekiwc
+          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io
+          PUBLIC_SUPABASE_URL: https://gsjuduwnqnrpaxrekiwc.supabase.co
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Yyu8zaFF3o_UIkm7hGzPJg_QYoz6zMg
+          ALLOW_PRODUCTION_PUBLIC_CLIENT: "true"
+          CONFIRM_PRODUCTION_PUBLIC_CLIENT: I_CONFIRM_REAL_CANDIDATES_USE_PRODUCTION
         run: npm run build
 
       - name: Préparer l’artefact GitHub Pages
