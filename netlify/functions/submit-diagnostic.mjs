@@ -39,25 +39,25 @@ export async function handler(event) {
     if (!who.ok) return json(401, { ok: false, error: 'Session invalide ou expirée.' }, headers);
     const user = await who.json();
     if (!user?.id || !UUID_PATTERN.test(user.id)) return json(401, { ok: false, error: 'Utilisateur non authentifié.' }, headers);
-    if (!user.phone_confirmed_at) return json(403, { ok: false, error: 'Vérifiez votre numéro par SMS avant de demander une Auscultation.' }, headers);
+    if (!user.email_confirmed_at || typeof user.email !== 'string') return json(403, { ok: false, error: 'Vérifiez votre adresse e-mail avant de demander une Auscultation.' }, headers);
 
-    const profileRes = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,phone,role&limit=1`);
+    const profileRes = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,phone,role&limit=1`);
     if (!profileRes.ok) throw new Error('PROFILE_LOOKUP_FAILED');
     const profile = (await profileRes.json())[0];
     if (!profile || profile.role !== 'candidate') return json(403, { ok: false, error: 'Compte candidat requis.' }, headers);
-    let profilePhone;
-    let formPhone;
-    let authPhone;
-    try { profilePhone = normalizeCiPhone(profile.phone); formPhone = normalizeCiPhone(body.phone); authPhone=normalizeCiPhone(user.phone); }
-    catch { return json(409, { ok: false, error: 'Le numéro de téléphone du compte doit être vérifié par la Direction.' }, headers); }
-    if (profilePhone !== authPhone || formPhone !== authPhone) return json(403, { ok: false, error: 'Le téléphone du formulaire et du profil doit correspondre au numéro vérifié du compte candidat.' }, headers);
+    const email = String(user.email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json(403, { ok: false, error: 'Adresse e-mail du compte invalide.' }, headers);
+    if (profile.email && String(profile.email).trim().toLowerCase() !== email) return json(403, { ok: false, error: 'L’adresse e-mail du profil ne correspond pas au compte connecté.' }, headers);
+    let contactPhone;
+    try { contactPhone = normalizeCiPhone(body.phone || profile.phone); }
+    catch { return json(400, { ok: false, error: 'Saisissez un téléphone de contact ivoirien valide.' }, headers); }
 
     const limit = await rateLimit('diagnostic', `diagnostic:${user.id}`, 3, 86400);
     if (!limit.allowed) return json(429, { ok: false, error: 'Une demande récente existe déjà pour ce compte. Contactez la Direction si nécessaire.' }, { ...headers, 'Retry-After': String(limit.retryAfter) });
 
     const reference = makeReference();
     const row = {
-      user_id: user.id, reference, full_name: fullName, diploma, phone: profilePhone,
+      user_id: user.id, email, reference, full_name: fullName, diploma, phone: contactPhone,
       target_exam: targetExam, priority, details, service_amount: 1000,
       payment_status: 'pending', request_status: 'received',
       lead_source_first: ['FACEBOOK','YOUTUBE','WHATSAPP','SMS','EMAIL','SITE_WEB','PARRAINAGE','AUTRE'].includes(clean(body.lead_source,30).toUpperCase()) ? clean(body.lead_source,30).toUpperCase() : 'SITE_WEB',
@@ -69,7 +69,24 @@ export async function handler(event) {
     if (!inserted.ok) { console.error('submit-diagnostic insert:', await inserted.text()); throw new Error('DIAGNOSTIC_INSERT_FAILED'); }
     const records = await inserted.json();
     if (!records[0]?.id) throw new Error('DIAGNOSTIC_ID_MISSING');
-    try { const attributionEvent = await supabaseRequest('prospect_attribution_events',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({phone:profilePhone,source:row.lead_source_first,captured_from:'diagnostic',consent_contact:true,utm_source:row.utm_source,utm_medium:row.utm_medium,utm_campaign:row.utm_campaign,campaign_code:row.campaign_code})}); if(!attributionEvent.ok)console.error('diagnostic attribution event not recorded:',await attributionEvent.text()); } catch(error) { console.error('diagnostic attribution event unavailable:',error.message); }
+    const queued = await supabaseRequest('email_notification_outbox', {
+      method: 'POST', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        event_type: 'candidate_diagnostic_request', source_table: 'diagnostic_requests', source_id: records[0].id,
+        recipient_emails: ['ls-psychopeda.contact@gmail.com', 'agnimeladouaikpajb8@gmail.com'],
+        subject: `[LS-PSYCHOPEDA] Nouvelle Auscultation — ${reference}`,
+        body_text: [`Référence : ${reference}`, `Nom : ${fullName}`, `E-mail : ${email}`, `Concours : ${targetExam}`, `Diplôme : ${diploma}`, `Priorité : ${priority}`, `Précisions : ${details || 'Aucune'}`, 'Montant : 1 000 F CFA'].join('\n'),
+        status: 'pending'
+      })
+    });
+    if (!queued.ok) throw new Error('EMAIL_NOTIFICATION_QUEUE_FAILED');
+    const base = process.env.SUPABASE_URL?.replace(/\/$/, '');
+    const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (base && key) {
+      const dispatch = await fetch(`${base}/functions/v1/dispatch-email-notifications`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' });
+      if (!dispatch.ok) console.warn('Notification Auscultation mise en file.', dispatch.status);
+    }
+    try { const attributionEvent = await supabaseRequest('prospect_attribution_events',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({phone:contactPhone,email,source:row.lead_source_first,captured_from:'diagnostic',consent_contact:true,utm_source:row.utm_source,utm_medium:row.utm_medium,utm_campaign:row.utm_campaign,campaign_code:row.campaign_code})}); if(!attributionEvent.ok)console.error('diagnostic attribution event not recorded:',await attributionEvent.text()); } catch(error) { console.error('diagnostic attribution event unavailable:',error.message); }
     return json(201, { ok: true, diagnostic_request_id: records[0].id, reference, amount: 1000, payment_status: 'pending', message: 'Demande enregistrée. Vous pouvez maintenant déclarer le paiement de 1 000 F CFA dans votre espace candidat.' }, headers);
   } catch (error) {
     console.error('submit-diagnostic:', error.message);
