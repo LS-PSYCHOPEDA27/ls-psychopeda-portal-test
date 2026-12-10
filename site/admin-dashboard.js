@@ -149,26 +149,36 @@ async function startSession(session) {
   }
 }
 
-async function loadDatabaseRows() {
-  const [profiles, inscriptions, payments] = await Promise.all([
-    state.client.from('profiles')
-      .select('id,role,display_name,email,phone,concours,access_mode,access_mode_reason,created_at')
-      .eq('role', 'candidate').order('created_at', { ascending: false }).limit(2000),
-    state.client.from('inscriptions')
-      .select('id,user_id,formation,status,tuition_due,registration_fee,created_at,approved_at')
-      .order('created_at', { ascending: false }).limit(3000),
-    state.client.from('payments')
-      .select('id,user_id,candidate_name,candidate_phone,amount,method,reference,status,payment_type,service_code,service_label,inscription_id,service_request_id,diagnostic_request_id,proof_path,submitted_at,created_at,verified_at')
-      .order('submitted_at', { ascending: false }).limit(5000)
-  ]);
-  for (const result of [profiles, inscriptions, payments]) {
-    if (result.error) throw result.error;
+async function fetchAllRows(table, columns, configure) {
+  const rows = [];
+  const pageSize = 1000;
+  let from = 0;
+  while (true) {
+    let query = state.client.from(table).select(columns);
+    if (configure) query = configure(query);
+    const { data, error } = await query.range(from, from + pageSize - 1);
+    if (error) throw error;
+    const batch = data || [];
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+    from += pageSize;
   }
-  state.profiles = profiles.data || [];
-  state.inscriptions = inscriptions.data || [];
-  state.payments = payments.data || [];
+  return rows;
 }
 
+async function loadDatabaseRows() {
+  const [profiles, inscriptions, payments] = await Promise.all([
+    fetchAllRows('profiles', 'id,role,display_name,email,phone,concours,access_mode,access_mode_reason,created_at',
+      query => query.eq('role', 'candidate').order('created_at', { ascending: false })),
+    fetchAllRows('inscriptions', 'id,user_id,formation,status,tuition_due,registration_fee,created_at,approved_at',
+      query => query.order('created_at', { ascending: false })),
+    fetchAllRows('payments', 'id,user_id,candidate_name,candidate_phone,amount,method,reference,status,payment_type,service_code,service_label,inscription_id,service_request_id,diagnostic_request_id,proof_path,submitted_at,created_at,verified_at',
+      query => query.order('submitted_at', { ascending: false }))
+  ]);
+  state.profiles = profiles;
+  state.inscriptions = inscriptions;
+  state.payments = payments;
+}
 async function loadWorkflowRows() {
   const results = await Promise.all([
     edge('admin-list-homework', null, 'GET'),
