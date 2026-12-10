@@ -1,4 +1,4 @@
-import { normalizePhone, isValidIvoryCoastPhone, formatCfa, paymentStatusLabel, paymentTypeLabel } from './candidate-domain.js';
+import { formatCfa, paymentStatusLabel, paymentTypeLabel } from './candidate-domain.js';
 
 // Sécurité par défaut : aucun accès distant tant qu’un environnement explicitement autorisé
 // (TEST exact ou PRODUCTION exacte avec allowProduction=true) n’est pas configuré.
@@ -82,7 +82,7 @@ async function loadDashboard(user) {
   status('dashboardStatus', 'Lecture de votre dossier et de vos informations…');
 
   const [profileResult, paymentsResult, inscriptionResult, coursesResult] = await Promise.all([
-    client.from('profiles').select('id,display_name,phone,concours,role,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
+    client.from('profiles').select('id,display_name,email,concours,role,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
     client.from('payments').select('id,amount,method,reference,status,payment_type,inscription_id,service_request_id,created_at,verified_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
     client.from('inscriptions').select('id,formation,status,approved_at,created_at,tuition_due,registration_fee').eq('user_id', user.id).order('created_at', { ascending: false }),
     client.from('courses').select('id,subject,formation,title,description,access_level,created_at').eq('is_published', true).order('created_at', { ascending: false }).limit(50)
@@ -101,7 +101,7 @@ async function loadDashboard(user) {
   }
 
   $('welcomeTitle').textContent = `Bienvenue, ${profile.display_name || 'candidat'}`;
-  $('welcomeSub').textContent = profile.phone ? `Téléphone du compte : ${profile.phone}` : 'Compte candidat connecté.';
+  $('welcomeSub').textContent = user.email ? `Adresse du compte : ${user.email}` : 'Compte candidat connecté.';
   $('candidateCode').textContent = 'À attribuer par la Direction';
   $('candidateCourse').textContent = profile.concours || 'À confirmer par la Direction';
   $('adminTabButton').classList.toggle('hidden', profile.role !== 'admin');
@@ -121,7 +121,6 @@ async function loadDashboard(user) {
   addDetail(dossierDetails, 'Formation déclarée', inscription?.formation || profile.concours || 'À confirmer par la Direction');
   for(const row of candidateInscriptions){addDetail(dossierDetails,`Dossier ${row.formation}`,`${row.status} · Scolarité ${row.tuition_due?formatCfa(row.tuition_due):'à fixer'} · Inscription ${formatCfa(row.registration_fee||0)}`);}
   $('registrationStatus').textContent = inscriptionLabel;
-  $('diagnosticPhone').value = profile.phone || '';
   const pendingDiagnostic = await client.from('diagnostic_requests').select('id,reference,payment_status,payment_rejection_reason,request_status,admin_note').eq('user_id', user.id).in('payment_status', ['pending','rejected']).in('request_status',['received','in_review']).order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (!pendingDiagnostic.error && pendingDiagnostic.data?.id) {
     diagnosticRequestId = pendingDiagnostic.data.id;
@@ -243,91 +242,85 @@ async function refreshSession() {
   }
   const { data, error } = await client.auth.getUser();
   if (error) return;
-  if (data?.user) await loadDashboard(data.user);
+  if (data?.user?.email_confirmed_at) await loadDashboard(data.user);
+  else if (data?.user) status('loginStatus', 'Vérifiez votre adresse e-mail avant de poursuivre.', 'error');
 }
 
-let pendingSignupPhone = '';
-let pendingSignupPassword = '';
+let pendingSignupEmail = '';
 if (client) {
-  ['signupName','signupPhone','signupPassword','signupPassword2','signupButton'].forEach(id => { const el=$(id); if (el) el.disabled=false; });
-  $('signupButton').textContent = 'Créer mon compte et recevoir le code SMS';
+  ['signupName','signupEmail','signupPassword','signupPassword2','signupButton'].forEach(id => { const el=$(id); if (el) el.disabled=false; });
+  $('signupButton').textContent = 'Créer mon compte';
 } else {
-  status('signupStatus','Inscription désactivée en mode aperçu. Aucun projet Supabase n’est connecté.', 'error');
+  status('signupStatus','Inscription indisponible : aucun projet Supabase de test n’est raccordé.', 'error');
 }
+
 $('signupForm').addEventListener('submit', async (event) => {
   event.preventDefault(); status('signupStatus');
-  if (!client) { status('signupStatus','Service de création de compte indisponible en mode aperçu.','error'); return; }
+  if (!client) { status('signupStatus','Service de création de compte indisponible.','error'); return; }
   const name=$('signupName').value.trim();
-  const phone=normalizePhone($('signupPhone').value);
+  const email=$('signupEmail').value.trim().toLowerCase();
   const password=$('signupPassword').value;
   const confirm=$('signupPassword2').value;
-  if(name.length<2 || !isValidIvoryCoastPhone(phone) || password.length<10 || password!==confirm) {
-    status('signupStatus','Vérifiez votre nom, votre numéro ivoirien et vos deux mots de passe (10 caractères minimum).','error'); return;
+  if (name.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email) || password.length < 10 || password !== confirm) {
+    status('signupStatus','Vérifiez le nom, une adresse e-mail valide et deux mots de passe identiques (10 caractères minimum).','error'); return;
   }
   const button=$('signupButton'); button.disabled=true;
   try {
-    let data;
-    const created=await client.auth.signUp({phone,password,options:{data:{display_name:name}}});
-    if(created.error){
-      if(/already registered|already been registered|user already exists/i.test(created.error.message||'')){
-        const otp=await client.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});
-        if(otp.error)throw otp.error;
-        pendingSignupPassword=password;
-        data=otp.data;
-      }else throw created.error;
-    }else data=created.data;
-    pendingSignupPhone=phone;
+    const created=await client.auth.signUp({ email, password, options:{ data:{ display_name:name } } });
+    if (created.error) throw created.error;
+    pendingSignupEmail=email;
     $('otpPanel').classList.remove('hidden');
-    $('otpPhone').textContent=phone;
+    $('otpEmail').textContent=email;
     $('signupPassword').value=''; $('signupPassword2').value='';
-    status('signupStatus',data?.session?'Compte créé. Vérification du numéro…':'Un code SMS a été demandé. Saisissez-le pour vérifier votre numéro.','ok');
-    if(data?.session?.access_token) await activateCandidateAccount(data.session.access_token);
-  } catch(error) {
-    status('signupStatus',error.message?.includes('inscription préalable') || error.message?.includes('préalable') ? 'Aucune demande d’inscription préalable ne correspond à ce numéro. Envoyez d’abord le formulaire public ou contactez la Direction.' : 'Création impossible. Vérifiez que vous avez déjà transmis une demande d’inscription et que le numéro correspond.','error');
+    if (created.data?.session?.user?.email_confirmed_at) {
+      await activateCandidateAccount(created.data.session.access_token);
+    } else {
+      status('signupStatus','Un code de vérification a été envoyé à votre adresse e-mail. Saisissez-le pour activer votre compte.','ok');
+    }
+  } catch (error) {
+    status('signupStatus', /already registered|already been registered|user already exists/i.test(error.message||'') ? 'Cette adresse possède déjà un compte. Connectez-vous ou contactez la Direction.' : 'Création impossible. Vérifiez votre adresse e-mail et réessayez.','error');
   } finally { button.disabled=false; }
 });
 
 async function activateCandidateAccount(accessToken) {
-  const response=await fetch('/.netlify/functions/activate-candidate-account',{method:'POST',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:'{}'});
+  const response=await fetch('/.netlify/functions/activate-candidate-account',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:'{}'});
   const result=await response.json().catch(()=>({}));
   if(!response.ok || !result.ok) throw new Error(result.error || 'Activation non terminée.');
   $('otpPanel').classList.add('hidden');
-  $('signupPhone').value=''; $('signupName').value=''; $('signupOtp').value='';
+  $('signupEmail').value=''; $('signupName').value=''; $('signupOtp').value=''; pendingSignupEmail='';
   const {data}=await client.auth.getUser();
-  if(data?.user) await loadDashboard(data.user);
+  if(data?.user?.email_confirmed_at) await loadDashboard(data.user);
   status('signupStatus',result.message,'ok');
 }
 
 $('otpForm').addEventListener('submit',async(event)=>{
   event.preventDefault();
-  if(!client || !pendingSignupPhone) return;
+  if(!client || !pendingSignupEmail) return;
   const token=$('signupOtp').value.trim();
-  if(!/^\d{6}$/.test(token)){status('signupStatus','Saisissez le code SMS à 6 chiffres.','error');return;}
+  if(!/^\\d{6,8}$/.test(token)){status('signupStatus','Saisissez le code reçu par e-mail.','error');return;}
   const button=$('otpVerifyButton');button.disabled=true;
   try {
-    const {data,error}=await client.auth.verifyOtp({phone:pendingSignupPhone,token,type:'sms'});
-    if(error || !data?.session?.access_token) throw error || new Error('Vérification non confirmée.');
+    const {data,error}=await client.auth.verifyOtp({email:pendingSignupEmail,token,type:'signup'});
+    if(error || !data?.session?.access_token || !data.user?.email_confirmed_at) throw error || new Error('Vérification e-mail non confirmée.');
     await activateCandidateAccount(data.session.access_token);
-    if(pendingSignupPassword){const passwordUpdate=await client.auth.updateUser({password:pendingSignupPassword});if(passwordUpdate.error)throw passwordUpdate.error;pendingSignupPassword='';}
-    pendingSignupPhone='';
-  } catch(error){status('signupStatus',error.message?.includes('vérifié')?'Le numéro doit être vérifié avant activation.':'Code incorrect, expiré ou activation indisponible. Demandez un nouveau code ou contactez la Direction.','error');}
-  finally{button.disabled=false;}
+  } catch(error) { status('signupStatus','Code incorrect, expiré ou activation indisponible. Vérifiez le message reçu et réessayez.','error'); }
+  finally { button.disabled=false; }
 });
 
 $('loginForm').addEventListener('submit', async (event) => {
   event.preventDefault(); status('loginStatus');
   if (!client) { status('loginStatus','Service de connexion indisponible.', 'error'); return; }
-  const phone = normalizePhone($('loginPhone').value);
-  if (!isValidIvoryCoastPhone(phone)) { status('loginStatus','Saisissez un numéro au format +225 suivi de 10 chiffres.', 'error'); return; }
-  const button = $('loginButton'); button.disabled = true;
+  const email=$('loginEmail').value.trim().toLowerCase();
+  const button=$('loginButton'); button.disabled=true;
   try {
-    const { data, error } = await client.auth.signInWithPassword({ phone, password: $('loginPassword').value });
+    const { data, error } = await client.auth.signInWithPassword({ email, password: $('loginPassword').value });
     if (error || !data?.user) throw error || new Error('Connexion refusée');
-    $('loginPassword').value = '';
+    if (!data.user.email_confirmed_at) { await client.auth.signOut(); throw new Error('EMAIL_NOT_VERIFIED'); }
+    $('loginPassword').value='';
     await loadDashboard(data.user);
   } catch (error) {
-    status('loginStatus','Connexion impossible. Vérifiez vos identifiants ou contactez la Direction si votre compte n’est pas encore activé.','error');
-  } finally { button.disabled = false; }
+    status('loginStatus', error.message === 'EMAIL_NOT_VERIFIED' ? 'Vérifiez votre adresse e-mail avant de vous connecter.' : 'Connexion impossible. Vérifiez votre e-mail et votre mot de passe ou contactez la Direction.','error');
+  } finally { button.disabled=false; }
 });
 
 $('logoutButton').addEventListener('click', async () => {
