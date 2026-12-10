@@ -1,4 +1,7 @@
 (() => {
+  // Endpoint du projet SUPABASE TEST. La clé publishable est publique; aucune clé secrète n'est exposée.
+  const SUPABASE_FUNCTION_URL = 'https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/submit-service-request';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz';
   const form = document.getElementById('publicServiceRequestForm');
   if (!form) return;
   const $ = id => document.getElementById(id);
@@ -45,8 +48,10 @@
     button.disabled = true;
     button.textContent = 'Transmission…';
     try {
-      const response = await fetch('/.netlify/functions/submit-service-request', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      const response = await fetch(SUPABASE_FUNCTION_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify(payload)
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || 'Envoi impossible.');
