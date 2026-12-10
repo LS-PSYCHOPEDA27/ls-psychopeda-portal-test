@@ -34,9 +34,11 @@ test('formulaire public enregistre une demande sans créer de compte ni déclare
     {match:'/rest/v1/rpc/consume_payment_rate_limit',body:[{allowed:true,hits:1,retry_after_seconds:0}]},
     {match:'/rest/v1/candidate_service_requests',body:({options})=>{inserted=JSON.parse(options.body);return [{id:requestId,...inserted}];}},
     {match:'/rest/v1/prospect_attribution_events',body:[]},
+    {match:'/rest/v1/email_notification_outbox',body:[{id:'77777777-7777-4777-8777-777777777777'}]},
+    {match:'/functions/v1/dispatch-email-notifications',body:{ok:true,sent:1}},
   ]);
   try {
-    const response=await submitServiceRequest(event('POST',{service_type:'registration',full_name:'Awa Koffi',phone:'0700000000',target_exam:'CAP Instituteur',consent_contact:true}));
+    const response=await submitServiceRequest(event('POST',{service_type:'registration',full_name:'Awa Koffi',phone:'0700000000',email:'awa@example.com',target_exam:'CAP Instituteur',consent_contact:true}));
     assert.equal(response.statusCode,201);
     assert.equal(inserted.expected_amount,2000);
     assert.equal(inserted.payment_status,'pending');
@@ -55,33 +57,33 @@ test('honeypot public n’effectue aucune écriture', async()=>{
   } finally { globalThis.fetch=original; }
 });
 
-test('Auscultation exige une session candidat et rattache le téléphone au profil', async()=>{
+test('Auscultation exige une session candidat avec e-mail vérifié', async()=>{
   env(); let inserted;
   const mock=mockFetch([
-    {match:'/auth/v1/user',body:{id:candidateId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}},
-    {match:'/rest/v1/profiles?',body:[{id:candidateId,phone:'+2250700000000',role:'candidate'}]},
+    {match:'/auth/v1/user',body:{id:candidateId,email:'awa@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}},
+    {match:'/rest/v1/profiles?',body:[{id:candidateId,email:'awa@example.com',role:'candidate'}]},
     {match:'/rest/v1/rpc/consume_payment_rate_limit',body:[{allowed:true,hits:1,retry_after_seconds:0}]},
     {match:'/rest/v1/diagnostic_requests',body:({options})=>{inserted=JSON.parse(options.body);return [{id:requestId,...inserted}];}},
     {match:'/rest/v1/prospect_attribution_events',body:[]},
   ]);
   try {
-    const response=await submitDiagnostic(event('POST',{full_name:'Awa Koffi',diploma:'BAC',phone:'0700000000',target_exam:'CAP Instituteur',priority:'Psychopédagogie'}));
+    const response=await submitDiagnostic(event('POST',{full_name:'Awa Koffi',diploma:'BAC',target_exam:'CAP Instituteur',priority:'Psychopédagogie'}));
     assert.equal(response.statusCode,201);
     assert.equal(inserted.user_id,candidateId);
-    assert.equal(inserted.service_amount,1000);
+    assert.equal(inserted.service_amount,1000); assert.equal(inserted.email,'awa@example.com'); assert.equal(inserted.phone,null);
     assert.equal(inserted.lead_source_first,'SITE_WEB');
     assert.equal(JSON.parse(response.body).diagnostic_request_id,requestId);
   } finally { mock.restore(); }
 });
 
-test('Auscultation refuse un téléphone différent du profil connecté', async()=>{
+test('Auscultation refuse une adresse e-mail non vérifiée', async()=>{
   env();
   const mock=mockFetch([
-    {match:'/auth/v1/user',body:{id:candidateId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}},
-    {match:'/rest/v1/profiles?',body:[{id:candidateId,phone:'+2250700000000',role:'candidate'}]}
+    {match:'/auth/v1/user',body:{id:candidateId,email:'awa@example.com',email_confirmed_at:null}},
+    {match:'/rest/v1/profiles?',body:[{id:candidateId,email:'awa@example.com',role:'candidate'}]}
   ]);
   try {
-    const response=await submitDiagnostic(event('POST',{full_name:'Awa Koffi',diploma:'BAC',phone:'0500000000',target_exam:'CAP',priority:'Logique'}));
+    const response=await submitDiagnostic(event('POST',{full_name:'Awa Koffi',diploma:'BAC',target_exam:'CAP',priority:'Logique'}));
     assert.equal(response.statusCode,403);
   } finally { mock.restore(); }
 });
@@ -139,5 +141,5 @@ test('demande Moteur d’urgence crée une réservation en attente seulement si 
     {match:'/rest/v1/urgent_engine_reservations',body:({options})=>{reservationRow=JSON.parse(options.body);return[];}},
     {match:'/rest/v1/prospect_attribution_events',body:[]}
   ]);
-  try{const r=await submitServiceRequest(event('POST',{service_type:'moteur_urgence',full_name:'Awa Koffi',phone:'0700000000',target_exam:'CAFOP',consent_contact:true,lead_source:'WHATSAPP'}));assert.equal(r.statusCode,201);assert.equal(reservationRow.service_request_id,requestId);assert.equal(reservationRow.eligibility_status,undefined);assert.equal(reservationRow.reservation_status,undefined);}finally{mock.restore();}
+  try{const r=await submitServiceRequest(event('POST',{service_type:'moteur_urgence',full_name:'Awa Koffi',phone:'0700000000',email:'awa@example.com',target_exam:'CAFOP',consent_contact:true,lead_source:'WHATSAPP'}));assert.equal(r.statusCode,201);assert.equal(reservationRow.service_request_id,requestId);assert.equal(reservationRow.eligibility_status,undefined);assert.equal(reservationRow.reservation_status,undefined);}finally{mock.restore();}
 });
