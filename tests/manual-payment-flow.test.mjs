@@ -11,7 +11,7 @@ test('candidate UI collects manual payment details and proof', () => {
   assert.match(html, /20 000 F CFA/); assert.match(html, /10 000 F CFA/); assert.match(html, /value=\"auscultation\" disabled/);
 });
 test('manual submission validates the signed-in candidate and server-side amount', () => {
-  assert.match(submit, /auth\/v1\/user/); assert.match(submit, /profiles/); assert.match(submit, /validateManualPaymentInput/);
+  assert.match(submit, /authenticateCandidate\(event\)/); assert.match(submit, /email=eq\./); assert.doesNotMatch(submit, /phone_confirmed_at|normalizeCiPhone/); assert.match(submit, /validateManualPaymentInput/);
   assert.match(submit, /proof_path/); assert.doesNotMatch(submit, /provider_reference:|candidate_name:/);
   assert.match(submit, /diagnostic_request_id/);
   assert.match(submit, /service_code:/); assert.match(submit, /validateManualPaymentInput/);
