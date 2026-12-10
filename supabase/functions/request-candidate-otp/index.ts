@@ -86,7 +86,7 @@ Deno.serve(async (request: Request) => {
     if (password.length < 10 || password.length > 128 || displayName.length < 2) return reply(400, { ok: false, error: "Vérifiez les informations saisies." }, headers);
 
     const phoneLimit = await rateLimit("otp-phone", phone, 900, 5);
-    const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+    const ip = request.headers.get("cf-connecting-ip") ?? "";
     const ipLimit = ip ? await rateLimit("otp-ip", ip, 900, 20) : { allowed: true, retry: 900 };
     if (!phoneLimit.allowed || !ipLimit.allowed) {
       return reply(429, { ok: false, error: "Trop de demandes de code. Réessayez plus tard." }, { ...headers, "Retry-After": String(Math.max(phoneLimit.retry, ipLimit.retry)) });
