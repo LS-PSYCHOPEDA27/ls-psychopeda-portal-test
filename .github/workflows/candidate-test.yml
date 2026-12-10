@@ -24,6 +24,8 @@ jobs:
   checks:
     name: Build et tests sans déploiement
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_TEST_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +38,6 @@ jobs:
       - name: Vérifier aussi la configuration navigateur TEST (si la clé publishable est configurée)
         if: ${{ env.SUPABASE_TEST_PUBLISHABLE_KEY != '' }}
         env:
-          SUPABASE_TEST_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
           SUPABASE_ENVIRONMENT: test
           SUPABASE_PROJECT_REF: efwkgksgpcwjcjbzwtia
           PUBLIC_SITE_URL: https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/
