@@ -466,7 +466,7 @@ $('manualPaymentForm').addEventListener('submit', async (event) => {
     const accessToken = sessionData?.session?.access_token;
     if (sessionError || !accessToken) throw new Error('Votre session a expiré. Reconnectez-vous puis transmettez à nouveau votre justificatif.');
     const response = await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/submit-manual-payment', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: integration.publishableKey, Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ service_code: manualService.value, amount: manualService.value === 'scolarite' ? Number($('manualAmount').value) : undefined, method: $('manualMethod').value, reference: $('manualReference').value.trim(), proof_path: uploadedPath, ...(manualService.value === 'auscultation' ? { diagnostic_request_id: diagnosticRequestId } : {}), ...(serviceRequestTypes[manualService.value] ? { service_request_id: serviceRequestId } : {}), ...(['inscription','scolarite'].includes(manualService.value) ? { inscription_id: selectedInscriptionId } : {}) })
     });
     const result = await response.json().catch(() => ({}));
