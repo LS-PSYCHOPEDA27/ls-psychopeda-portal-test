@@ -32,6 +32,7 @@
       $('exerciseLoginForm').classList.add('hidden');$('exerciseLogoutButton').classList.remove('hidden');
       status('exerciseAuthStatus',`Connecté : ${userData.user.email}. Vous pouvez accéder aux exercices.`);
       await refreshQuota();
+      await loadExercises();
     }else{
       $('exerciseLoginForm').classList.remove('hidden');$('exerciseLogoutButton').classList.add('hidden');
       status('exerciseAuthStatus','Connexion requise. Les exercices restent verrouillés.');
@@ -46,6 +47,7 @@
   }
   function updateSubmitButtons(){list.querySelectorAll('[data-exercise-submit]').forEach(button=>{button.disabled=!accessToken||attemptsRemaining===0;});}
   async function loadExercises(){
+    if(!accessToken){list.replaceChildren(node('p','note','Connectez-vous avec votre adresse e-mail et votre mot de passe pour ouvrir les exercices.'));return;}
     try{
       const r=await edge('daily-exercise-list');const data=await r.json().catch(()=>({}));
       if(!r.ok||!data.ok)throw new Error(data.error||'Exercices indisponibles.');
@@ -100,5 +102,5 @@
     $('exerciseLoginForm').classList.remove('hidden');$('exerciseLogoutButton').classList.add('hidden');
     status('exerciseAuthStatus','Vous êtes déconnecté. Les exercices sont verrouillés.');updateSubmitButtons();
   });
-  loadExercises();refreshSession();
+  refreshSession();
 })();
