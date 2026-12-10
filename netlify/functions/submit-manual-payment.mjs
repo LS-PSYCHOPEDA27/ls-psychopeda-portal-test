@@ -1,5 +1,5 @@
 import { json, cors, supabaseRequest } from '../shared/payment-core.mjs';
-import { validateManualPaymentInput, UUID_PATTERN } from '../shared/manual-payment-contract.mjs';
+import { validateManualPaymentInput } from '../shared/manual-payment-contract.mjs';
 import { rateLimit } from '../shared/payment-guards.mjs';
 import { authenticateCandidate } from '../shared/candidate-auth.mjs';
 import { sendAdminNotification } from '../shared/email-notifications.mjs';
