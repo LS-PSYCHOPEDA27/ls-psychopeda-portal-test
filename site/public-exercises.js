@@ -8,7 +8,7 @@
   const productionAllowed=config.environment==='production'&&config.allowProduction===true&&config.projectRef==='gsjuduwnqnrpaxrekiwc';
   let client=null;let accessToken=null;let attemptsRemaining=null;
   if((testAllowed||productionAllowed)&&config.supabaseUrl&&config.publishableKey&&window.supabase?.createClient){
-    try{client=window.supabase.createClient(config.supabaseUrl,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:testAllowed?'lspsychopeda-exercise-auth-test-v2':'lspsychopeda-exercise-auth-production-v2'}});}catch{client=null;}
+    try{client=window.supabase.createClient(config.supabaseUrl,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:testAllowed?'lspsychopeda-candidate-auth-test-v3':'lspsychopeda-candidate-auth-production-v1'}});}catch{client=null;}
   }
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
   const supabaseBase=String(config.supabaseUrl||'').endsWith('/')?String(config.supabaseUrl).slice(0,-1):String(config.supabaseUrl||'');
