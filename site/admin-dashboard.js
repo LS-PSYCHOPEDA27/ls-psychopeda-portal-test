@@ -19,6 +19,7 @@ const LABELS = {
   payment: { pending: 'En attente', confirmed: 'Confirmé', rejected: 'Rejeté' },
   request: { received: 'Reçue', in_review: 'En cours', completed: 'Traitée', cancelled: 'Annulée' },
   ticket: { received: 'Reçu', in_progress: 'En cours', waiting_candidate: 'Attente candidat', resolved: 'Résolu', closed: 'Clôturé' },
+  access: { active: 'Actif', veille: 'En veille' },
   homework: { submitted: 'À corriger', received: 'Reçue', in_correction: 'En correction', returned: 'Corrigée' }
 };
 
