@@ -29,20 +29,17 @@ export async function handler(event) {
     if (!who.ok) return json(401, { ok: false, error: 'Session invalide ou expirée.' }, headers);
     const user = await who.json();
     if (!user?.id || !UUID_PATTERN.test(user.id)) return json(401, { ok: false, error: 'Utilisateur non authentifié.' }, headers);
-    if (!user.phone_confirmed_at) return json(403, { ok: false, error: 'Votre numéro doit être vérifié par SMS avant toute déclaration de paiement.' }, headers);
+    if (!user.email_confirmed_at || typeof user.email !== 'string') return json(403, { ok: false, error: 'Votre adresse e-mail doit être vérifiée avant toute déclaration de paiement.' }, headers);
     if (!validated.proofPath.startsWith(`${user.id}/`)) return json(403, { ok: false, error: 'Justificatif non associé à ce compte.' }, headers);
 
-    const profileRes = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,display_name,phone,role&limit=1`);
+    const profileRes = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,display_name,email,phone,role&limit=1`);
     if (!profileRes.ok) throw new Error('PROFILE_LOOKUP_FAILED');
     const profiles = await profileRes.json();
     const profile = profiles[0];
     if (!profile || profile.role !== 'candidate') return json(403, { ok: false, error: 'Compte candidat requis.' }, headers);
-    // Vérifie que le profil dispose bien d'un numéro ivoirien exploitable.
-    let profilePhone;
-    let authPhone;
-    try { profilePhone = normalizeCiPhone(profile.phone); authPhone = normalizeCiPhone(user.phone); }
-    catch { return json(409, { ok: false, error: 'Le numéro vérifié du compte et le numéro du profil doivent être contrôlés par la Direction.' }, headers); }
-    if(profilePhone!==authPhone)return json(403,{ok:false,error:'Le téléphone vérifié doit correspondre au téléphone du profil candidat.'},headers);
+    const email = String(user.email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json(403, { ok: false, error: 'Adresse e-mail du compte invalide.' }, headers);
+    if (profile.email && String(profile.email).trim().toLowerCase() !== email) return json(403, { ok: false, error: 'L’adresse e-mail du profil ne correspond pas au compte connecté.' }, headers);
 
     // Pré-contrôle de référence ; les index uniques de migration bloquent aussi
     // atomiquement les doubles paiements actifs d'une même demande ou Auscultation.
@@ -92,7 +89,7 @@ export async function handler(event) {
 
     if (validated.serviceRequestId) {
       const expectedType = validated.service.serviceRequestType;
-      const serviceRequest = await supabaseRequest(`candidate_service_requests?id=eq.${encodeURIComponent(validated.serviceRequestId)}&service_type=eq.${encodeURIComponent(expectedType)}&phone=eq.${encodeURIComponent(profilePhone)}&payment_status=in.(pending,rejected)&request_status=in.(received,in_review)&select=id,service_type,phone,expected_amount&limit=1`);
+      const serviceRequest = await supabaseRequest(`candidate_service_requests?id=eq.${encodeURIComponent(validated.serviceRequestId)}&service_type=eq.${encodeURIComponent(expectedType)}&email=eq.${encodeURIComponent(email)}&payment_status=in.(pending,rejected)&request_status=in.(received,in_review)&select=id,service_type,phone,expected_amount&limit=1`);
       if (!serviceRequest.ok) throw new Error('SERVICE_REQUEST_LOOKUP_FAILED');
       const request = (await serviceRequest.json())[0];
       if (!request || Number(request.expected_amount) !== validated.amount) return json(409, { ok: false, error: 'Demande de service introuvable, déjà réglée ou montant incohérent.' }, headers);
@@ -133,6 +130,23 @@ export async function handler(event) {
     }
     const records = await inserted.json();
     if (!records[0]?.id) throw new Error('PAYMENT_ID_MISSING');
+    const queued = await supabaseRequest('email_notification_outbox', {
+      method: 'POST', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        event_type: 'candidate_manual_payment_submission', source_table: 'payments', source_id: records[0].id,
+        recipient_emails: ['ls-psychopeda.contact@gmail.com', 'agnimeladouaikpajb8@gmail.com'],
+        subject: `[LS-PSYCHOPEDA] Justificatif de paiement reçu — ${validated.reference}`,
+        body_text: [`E-mail candidat : ${email}`, `Service : ${validated.service.label}`, `Montant : ${validated.amount} F CFA`, `Moyen : ${validated.method}`, `Référence : ${validated.reference}`].join('\n'),
+        status: 'pending'
+      })
+    });
+    if (!queued.ok) throw new Error('EMAIL_NOTIFICATION_QUEUE_FAILED');
+    const base = process.env.SUPABASE_URL?.replace(/\/$/, '');
+    const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (base && key) {
+      const dispatch = await fetch(`${base}/functions/v1/dispatch-email-notifications`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' });
+      if (!dispatch.ok) console.warn('Notification paiement mise en file.', dispatch.status);
+    }
     return json(201, {
       ok: true,
       payment: { id: records[0].id, reference: validated.reference, amount: validated.amount, status: 'pending' },
