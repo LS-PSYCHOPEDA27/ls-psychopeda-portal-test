@@ -5,10 +5,12 @@ on:
     branches:
       - feat/otp-preregistration-guard-test
       - feat/candidate-payment-flow-supabase-test
+      - feat/netlify-to-supabase-edge-migration-test
   pull_request:
     branches:
       - main
       - feat/candidate-payment-flow-supabase-test
+      - feat/otp-preregistration-guard-test
   workflow_dispatch:
 
 permissions:
