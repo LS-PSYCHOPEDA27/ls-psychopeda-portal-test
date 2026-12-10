@@ -5,7 +5,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 export async function handler(event){
  const headers=cors(event,'POST,OPTIONS');if(!headers)return json(403,{ok:false,error:'Origine non autorisée.'});if(event.httpMethod==='OPTIONS')return{statusCode:204,headers,body:''};if(event.httpMethod!=='POST')return json(405,{ok:false,error:'Méthode non autorisée.'},headers);
  let b;try{b=JSON.parse(event.body||'{}');}catch{return json(400,{ok:false,error:'Données invalides.'},headers);}
- const assignment=String(b.assignment_id||''),submission=String(b.submission_text||'').trim().replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/g,'').slice(0,12000);
+ const assignment=String(b.assignment_id||''),submission=String(b.submission_text||'').trim().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').slice(0,12000);
  if(!UUID.test(assignment)||submission.length<5)return json(400,{ok:false,error:'Sélectionnez un devoir et saisissez une réponse suffisante.'},headers);
  try{
   const a=await authenticateCandidate(event);if(!a.ok)return json(a.statusCode,{ok:false,error:a.error},headers);
