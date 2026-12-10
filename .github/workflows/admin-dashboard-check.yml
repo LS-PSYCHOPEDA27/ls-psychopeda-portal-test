@@ -5,8 +5,7 @@ on:
     branches:
       - feat/admin-dashboard-github-pages-test
   pull_request:
-    branches:
-      - main
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
