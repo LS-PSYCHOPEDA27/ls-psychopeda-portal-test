@@ -3,6 +3,7 @@ const BASE=(Deno.env.get("SUPABASE_URL")??"").replace(/\/$/,"");
 function serverKey():string{
  const raw=Deno.env.get("SUPABASE_SECRET_KEYS");
  if(raw){try{const p=JSON.parse(raw);const v=p.default??Object.values(p)[0];if(typeof v==="string"&&v.length>20)return v;}catch{}}
+ const explicit=Deno.env.get("SUPABASE_SECRET_KEY");if(explicit)return explicit;
  const legacy=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(legacy)return legacy;
  throw new Error("SERVER_KEY_UNAVAILABLE");
 }
