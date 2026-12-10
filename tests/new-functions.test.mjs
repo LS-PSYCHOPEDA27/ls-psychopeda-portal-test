@@ -65,6 +65,8 @@ test('Auscultation exige une session candidat avec e-mail vérifié', async()=>{
     {match:'/rest/v1/rpc/consume_payment_rate_limit',body:[{allowed:true,hits:1,retry_after_seconds:0}]},
     {match:'/rest/v1/diagnostic_requests',body:({options})=>{inserted=JSON.parse(options.body);return [{id:requestId,...inserted}];}},
     {match:'/rest/v1/prospect_attribution_events',body:[]},
+    {match:'/rest/v1/email_notification_outbox',body:[{id:'77777777-7777-4777-8777-777777777777'}]},
+    {match:'/functions/v1/dispatch-email-notifications',body:{ok:true,sent:1}},
   ]);
   try {
     const response=await submitDiagnostic(event('POST',{full_name:'Awa Koffi',diploma:'BAC',target_exam:'CAP Instituteur',priority:'Psychopédagogie'}));
@@ -139,7 +141,9 @@ test('demande Moteur d’urgence crée une réservation en attente seulement si 
     {match:'/rest/v1/candidate_service_requests',body:({options})=>[{id:requestId,...JSON.parse(options.body)}]},
     {match:'/rest/v1/urgent_engine_campaigns?',body:[{id:'55555555-5555-4555-8555-555555555555',capacity:15}]},
     {match:'/rest/v1/urgent_engine_reservations',body:({options})=>{reservationRow=JSON.parse(options.body);return[];}},
-    {match:'/rest/v1/prospect_attribution_events',body:[]}
+    {match:'/rest/v1/prospect_attribution_events',body:[]},
+    {match:'/rest/v1/email_notification_outbox',body:[{id:'77777777-7777-4777-8777-777777777777'}]},
+    {match:'/functions/v1/dispatch-email-notifications',body:{ok:true,sent:1}}
   ]);
   try{const r=await submitServiceRequest(event('POST',{service_type:'moteur_urgence',full_name:'Awa Koffi',phone:'0700000000',email:'awa@example.com',target_exam:'CAFOP',consent_contact:true,lead_source:'WHATSAPP'}));assert.equal(r.statusCode,201);assert.equal(reservationRow.service_request_id,requestId);assert.equal(reservationRow.eligibility_status,undefined);assert.equal(reservationRow.reservation_status,undefined);}finally{mock.restore();}
 });
