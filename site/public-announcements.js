@@ -1,6 +1,7 @@
 (() => {
  const box=document.getElementById('publicAnnouncementsList'),ticker=document.getElementById('publicAnnouncementsTicker'),lead=document.getElementById('newsroomLead'),count=document.getElementById('publicAnnouncementsCount');if(!box)return;
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
+ const config=window.LS_PSYCHOPEDA_CANDIDATE_CONFIG||{};
  const dateLabel=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'Date à confirmer':new Intl.DateTimeFormat('fr-FR',{dateStyle:'long'}).format(d);};
  fetch(`${config.supabaseUrl}/functions/v1/public-list-announcements`,{headers:{Accept:'application/json',apikey:config.publishableKey}}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Fil d’information indisponible.');return d;}).then(d=>{
  const items=Array.isArray(d.announcements)?d.announcements:[];box.replaceChildren();if(count)count.textContent=items.length+' publication'+(items.length>1?'s':'');
