@@ -2,6 +2,7 @@ import { normalizePhone, isValidIvoryCoastPhone, formatCfa, paymentStatusLabel, 
 
 // Sécurité par défaut : aucun accès distant tant qu’un environnement explicitement autorisé
 // (TEST exact ou PRODUCTION exacte avec allowProduction=true) n’est pas configuré.
+// Les opérations de compte, paiement et validation administrative passent par les Edge Functions du projet TEST ; les autres modules restent à migrer avant activation complète.
 const integration = window.LS_PSYCHOPEDA_CANDIDATE_CONFIG ?? null;
 const paymentProofBucket = integration?.paymentProofBucket || 'payment-proofs';
 const premiumDocumentsBucket = integration?.premiumDocumentsBucket || 'premium-documents';
@@ -288,7 +289,7 @@ $('signupForm').addEventListener('submit', async (event) => {
 });
 
 async function activateCandidateAccount(accessToken) {
-  const response=await fetch('/.netlify/functions/activate-candidate-account',{method:'POST',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:'{}'});
+  const response=await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/activate-candidate-account',{method:'POST',headers:{apikey:integration.publishableKey,Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:'{}'});
   const result=await response.json().catch(()=>({}));
   if(!response.ok || !result.ok) throw new Error(result.error || 'Activation non terminée.');
   $('otpPanel').classList.add('hidden');
@@ -340,7 +341,7 @@ async function loadCandidateServiceRequests() {
   const select=$('manualServiceRequest');select.replaceChildren(new Option('Chargement…',''));
   candidateServiceRequests=[];
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/candidate-list-service-requests',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/candidate-list-service-requests',{headers:{apikey:integration.publishableKey,Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok){select.replaceChildren(new Option('Demandes indisponibles',''));return;}
   candidateServiceRequests=result.requests||[];
@@ -465,8 +466,8 @@ $('manualPaymentForm').addEventListener('submit', async (event) => {
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     const accessToken = sessionData?.session?.access_token;
     if (sessionError || !accessToken) throw new Error('Votre session a expiré. Reconnectez-vous puis transmettez à nouveau votre justificatif.');
-    const response = await fetch('/.netlify/functions/submit-manual-payment', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    const response = await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/submit-manual-payment', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: integration.publishableKey, Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ service_code: manualService.value, amount: manualService.value === 'scolarite' ? Number($('manualAmount').value) : undefined, method: $('manualMethod').value, reference: $('manualReference').value.trim(), proof_path: uploadedPath, ...(manualService.value === 'auscultation' ? { diagnostic_request_id: diagnosticRequestId } : {}), ...(serviceRequestTypes[manualService.value] ? { service_request_id: serviceRequestId } : {}), ...(['inscription','scolarite'].includes(manualService.value) ? { inscription_id: selectedInscriptionId } : {}) })
     });
     const result = await response.json().catch(() => ({}));
@@ -485,7 +486,7 @@ async function loadAdminPayments() {
   if (!client || !currentUser) return;
   const box = $('adminPaymentList'); box.replaceChildren(node('p','empty','Chargement des paiements en attente…'));
   const { data } = await client.auth.getSession();
-  const response = await fetch('/.netlify/functions/admin-list-payments', { headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
+  const response = await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/admin-list-payments', { headers: { apikey: integration.publishableKey, Authorization: `Bearer ${data.session?.access_token || ''}` } });
   const result = await response.json().catch(() => ({}));
   box.replaceChildren();
   if (!response.ok || !result.ok) { box.append(node('p','empty',result.error || 'Accès administrateur refusé.')); return; }
@@ -516,7 +517,7 @@ async function loadAdminPayments() {
         if (decision === 'rejected' && !reason) return;
         b.disabled = true;
         const { data: session } = await client.auth.getSession();
-        const r = await fetch('/.netlify/functions/admin-verify-payment', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token || ''}`}, body:JSON.stringify({payment_id:payment.id,decision,reason}) });
+        const r = await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/admin-verify-payment', { method:'POST', headers:{'Content-Type':'application/json',apikey:integration.publishableKey,Authorization:`Bearer ${session.session?.access_token || ''}`}, body:JSON.stringify({payment_id:payment.id,decision,reason}) });
         const out = await r.json().catch(()=>({}));
         if (!r.ok || !out.ok) { status('adminPaymentStatus',out.error || 'Décision non enregistrée.','error'); b.disabled=false; return; }
         status('adminPaymentStatus',decision === 'confirmed' ? 'Paiement confirmé. Les droits sont recalculés par la base.' : 'Paiement rejeté.','ok');
@@ -530,7 +531,7 @@ async function loadAdminServiceRequests() {
   if (!client || !currentUser) return;
   const box = $('adminServiceRequestList'); box.replaceChildren(node('p','empty','Chargement des demandes…'));
   const { data } = await client.auth.getSession();
-  const response = await fetch('/.netlify/functions/admin-list-service-requests', { headers:{ Authorization:`Bearer ${data.session?.access_token || ''}` } });
+  const response = await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/admin-list-service-requests', { headers:{ apikey:integration.publishableKey, Authorization:`Bearer ${data.session?.access_token || ''}` } });
   const result = await response.json().catch(()=>({}));
   box.replaceChildren();
   if (!response.ok || !result.ok) { box.append(node('p','empty',result.error || 'Accès administrateur refusé.')); return; }
@@ -575,7 +576,7 @@ async function loadAdminInscriptions() {
   if (!client || !currentUser) return;
   const box=$('adminInscriptionList'); box.replaceChildren(node('p','empty','Chargement des inscriptions…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/admin-list-inscriptions',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/admin-list-inscriptions',{headers:{apikey:integration.publishableKey,Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({})); box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Accès administrateur refusé.'));return;}
   if(!result.inscriptions?.length){box.append(node('p','empty','Aucune inscription candidate enregistrée.'));return;}
@@ -599,7 +600,7 @@ async function loadAdminInscriptions() {
         if(nextStatus==='approved'&&(!Number.isSafeInteger(tuitionDue)||tuitionDue<=0||!Number.isSafeInteger(registrationFee)||registrationFee<0)){status('adminPaymentStatus','Fixez d’abord la scolarité due et les frais d’inscription pour cette formation.','error');return;}
         const note=window.prompt('Note administrative (facultative) :')||''; action.disabled=true;
         const {data:session}=await client.auth.getSession();
-        const r=await fetch('/.netlify/functions/admin-update-inscription',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({inscription_id:inscription.id,status:nextStatus,note,tuition_due:tuitionDue,registration_fee:registrationFee})});
+        const r=await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/admin-update-inscription',{method:'POST',headers:{'Content-Type':'application/json',apikey:integration.publishableKey,Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({inscription_id:inscription.id,status:nextStatus,note,tuition_due:tuitionDue,registration_fee:registrationFee})});
         const out=await r.json().catch(()=>({}));
         if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Décision indisponible. Vérifiez la migration locale en TEST.','error');action.disabled=false;return;}
         status('adminPaymentStatus',nextStatus==='approved'?'Inscription approuvée avec frais de formation définis. Les droits restent soumis aux paiements confirmés.':'Inscription rejetée.','ok');await loadAdminInscriptions();
