@@ -33,15 +33,15 @@
   <section class="hero">
     <p class="eyebrow">PORTAIL PERSONNEL</p>
     <h1>Espace candidat</h1>
-    <p>Consultez votre dossier, vos paiements et les informations validées par la Direction. Dans cette copie de test, la création de compte est suspendue jusqu’au raccordement du contrôle de dossier validé. La connexion reste disponible pour les comptes test déjà provisionnés.</p>
+    <p>Consultez votre dossier, vos paiements et les informations validées par la Direction. Votre adresse e-mail est votre identifiant unique.</p>
   </section>
 
   <section id="authPanel" class="grid">
     <article class="panel">
       <h2>Connexion</h2>
-      <p class="muted small">Utilisez le numéro de téléphone et le mot de passe de votre compte candidat.</p>
+      <p class="muted small">Connectez-vous avec l’adresse e-mail vérifiée et le mot de passe de votre compte candidat.</p>
       <form id="loginForm">
-        <div><label for="loginPhone">Téléphone (+225 suivi de 10 chiffres)</label><input id="loginPhone" type="tel" autocomplete="username" placeholder="+2250700000000" required></div>
+        <div><label for="loginEmail">Adresse e-mail</label><input id="loginEmail" type="email" autocomplete="username" maxlength="254" required></div>
         <div><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
         <button class="btn" id="loginButton" type="submit">Me connecter</button>
       </form>
@@ -52,18 +52,18 @@
       <h2>Créer mon compte candidat</h2>
       <p class="muted small">Aucun frais d’inscription n’est demandé ici. Votre dossier de 2 000 F CFA doit déjà être validé par la Direction.</p>
       <form id="signupForm">
-        <div><label for="signupName">Nom et prénoms</label><input id="signupName" type="text" maxlength="160" autocomplete="name" required disabled></div>
-        <div><label for="signupPhone">Téléphone associé à votre demande préalable</label><input id="signupPhone" type="tel" autocomplete="tel" placeholder="+2250700000000" required disabled></div>
-        <div><label for="signupPassword">Choisir un mot de passe (10 caractères minimum)</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="10" required disabled></div>
-        <div><label for="signupPassword2">Confirmer le mot de passe</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="10" required disabled></div>
-        <button class="btn secondary" id="signupButton" type="submit" disabled>Création de compte indisponible en mode aperçu</button>
+        <div><label for="signupName">Nom et prénoms</label><input id="signupName" type="text" maxlength="160" autocomplete="name" required></div>
+        <div><label for="signupEmail">Adresse e-mail</label><input id="signupEmail" type="email" autocomplete="email" maxlength="254" required></div>
+        <div><label for="signupPassword">Choisir un mot de passe (10 caractères minimum)</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="10" required></div>
+        <div><label for="signupPassword2">Confirmer le mot de passe</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="10" required></div>
+        <button class="btn secondary" id="signupButton" type="submit">Créer mon compte</button>
       </form>
       <div id="otpPanel" class="warning hidden">
-        <p>Un code de vérification a été demandé pour <strong id="otpPhone"></strong>.</p>
-        <form id="otpForm"><label for="signupOtp">Code SMS à 6 chiffres</label><input id="signupOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><button class="btn secondary" id="otpVerifyButton" type="submit">Vérifier le numéro et activer le compte</button></form>
+        <p>Un code de vérification a été envoyé à <strong id="otpEmail"></strong>.</p>
+        <form id="otpForm"><label for="signupOtp">Code reçu par e-mail</label><input id="signupOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required><button class="btn secondary" id="otpVerifyButton" type="submit">Vérifier mon e-mail et activer le compte</button></form>
       </div>
       <p id="signupStatus" class="status" role="status"></p>
-      <div class="warning">Une demande d’inscription préalable est obligatoire. Après vérification SMS, le compte est créé avec une inscription en attente de validation administrative. Aucun cours n’est débloqué avant approbation et vérification des paiements. Le code SMS doit être configuré et testé dans Supabase Auth.</div>
+      <div class="warning">Une demande d’inscription préalable avec la même adresse e-mail est obligatoire. Après vérification du code reçu par e-mail, le compte est créé. L’inscription reste soumise à validation administrative ; aucun cours n’est débloqué avant approbation et vérification des paiements.</div>
     </article>
 
   </section>
@@ -103,7 +103,7 @@
         <form id="diagnosticRequestForm">
           <div><label for="diagnosticFullName">Nom et prénoms</label><input id="diagnosticFullName" maxlength="120" required></div>
           <div><label for="diagnosticDiploma">Diplôme obtenu</label><input id="diagnosticDiploma" maxlength="120" required></div>
-          <div><label for="diagnosticPhone">Téléphone du compte</label><input id="diagnosticPhone" type="tel" required></div>
+          
           <div><label for="diagnosticLeadSource">Comment avez-vous connu LS-PSYCHOPEDA ?</label><select id="diagnosticLeadSource"><option value="SITE_WEB">Site internet</option><option value="FACEBOOK">Facebook</option><option value="YOUTUBE">YouTube</option><option value="WHATSAPP">WhatsApp</option><option value="SMS">SMS</option><option value="EMAIL">E-mail</option><option value="PARRAINAGE">Parrainage</option><option value="AUTRE">Autre</option></select></div>
           <div><label for="diagnosticTargetExam">Concours visé</label><input id="diagnosticTargetExam" maxlength="160" required></div>
           <div><label for="diagnosticPriority">Besoin prioritaire</label><select id="diagnosticPriority" required><option value="">Sélectionner</option><option>Logique</option><option>Statut général de la Fonction publique</option><option>Psychopédagogie</option><option>OPAJ</option><option>Culture générale</option><option>Orientation générale</option></select></div>
@@ -132,7 +132,7 @@
       <h3>Assistance LS-PSYCHOPEDA</h3>
       <p class="muted small">Décrivez un problème lié au compte, à l’inscription, au paiement, aux cours, aux documents ou à un service. Vos demandes restent privées dans votre espace candidat.</p>
       <form id="supportTicketForm" class="item">
-        <label for="supportCategory">Catégorie</label><select id="supportCategory" required><option value="compte_otp">Compte / code SMS</option><option value="inscription">Inscription</option><option value="paiement">Paiement</option><option value="acces_cours">Accès aux cours</option><option value="document">Document</option><option value="service">Service complémentaire</option><option value="technique">Problème technique</option><option value="autre">Autre</option></select>
+        <label for="supportCategory">Catégorie</label><select id="supportCategory" required><option value="compte_email">Compte / code e-mail</option><option value="inscription">Inscription</option><option value="paiement">Paiement</option><option value="acces_cours">Accès aux cours</option><option value="document">Document</option><option value="service">Service complémentaire</option><option value="technique">Problème technique</option><option value="autre">Autre</option></select>
         <label for="supportSubject">Objet</label><input id="supportSubject" maxlength="180" minlength="4" required>
         <label for="supportDescription">Description</label><textarea id="supportDescription" rows="4" maxlength="5000" minlength="5" required></textarea>
         <button class="btn" id="supportSubmitButton" type="submit">Envoyer ma demande</button>

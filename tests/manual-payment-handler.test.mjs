@@ -38,12 +38,14 @@ test('soumission insère uniquement les colonnes présentes dans le contrat paym
   setupEnv();
   let inserted;
   const mock = mockFetch([
-    { match: '/auth/v1/user', body: { id: candidateId, phone: '+2250700000000', phone_confirmed_at: '2026-12-09T08:00:00Z' } },
-    { match: '/rest/v1/profiles?', body: [{ id: candidateId, display_name: 'Candidat test', phone: '+2250700000000', role: 'candidate' }] },
+    { match: '/auth/v1/user', body: { id: candidateId, email:'awa@example.com', email_confirmed_at:'2026-12-09T08:00:00Z' } },
+    { match: '/rest/v1/profiles?', body: [{ id: candidateId, display_name: 'Candidat test', email:'awa@example.com', role: 'candidate' }] },
     { match: '/rest/v1/payments?', body: [] },
     { match: '/rest/v1/inscriptions?', body: [{ id: '77777777-7777-4777-8777-777777777777', status: 'approved', tuition_due:20000, registration_fee:2000 }] },
     { match: '/rest/v1/rpc/consume_payment_rate_limit', body: [{ allowed: true, hits: 1, retry_after_seconds: 0 }] },
-    { match: '/rest/v1/payments', body: ({ options }) => { inserted = JSON.parse(options.body); return [{ id: '44444444-4444-4444-8444-444444444444', ...inserted }]; } }
+    { match: '/rest/v1/payments', body: ({ options }) => { inserted = JSON.parse(options.body); return [{ id: '44444444-4444-4444-8444-444444444444', ...inserted }]; } },
+    {match:'/rest/v1/email_notification_outbox',body:[{id:'77777777-7777-4777-8777-777777777777'}]},
+    {match:'/functions/v1/dispatch-email-notifications',body:{ok:true,sent:1}}
   ]);
   try {
     const response = await submitManualPayment(event('POST', { service_code: 'scolarite', amount: 10000, inscription_id:'77777777-7777-4777-8777-777777777777', method: 'wave', reference: 'WAVE-REF-123', proof_path: proofPath }));
@@ -61,8 +63,8 @@ test('soumission insère uniquement les colonnes présentes dans le contrat paym
 test('soumission refuse un montant de scolarité incompatible avec le dû de l’inscription', async () => {
   setupEnv();
   const mock=mockFetch([
-    {match:'/auth/v1/user',body:{id:candidateId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}},
-    {match:'/rest/v1/profiles?',body:[{id:candidateId,phone:'+2250700000000',role:'candidate'}]},
+    {match:'/auth/v1/user',body:{id:candidateId,email:'awa@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}},
+    {match:'/rest/v1/profiles?',body:[{id:candidateId,email:'awa@example.com',role:'candidate'}]},
     {match:'/rest/v1/payments?',body:[]},
     {match:'/rest/v1/inscriptions?',body:[{id:'77777777-7777-4777-8777-777777777777',status:'approved',tuition_due:20000,registration_fee:2000}]}
   ]);
@@ -72,28 +74,30 @@ test('soumission refuse un montant de scolarité incompatible avec le dû de l�
 test('soumission permet une nouvelle déclaration d’Auscultation après rejet avec une nouvelle référence', async () => {
   setupEnv();let inserted;
   const mock=mockFetch([
-    {match:'/auth/v1/user',body:{id:candidateId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}},
-    {match:'/rest/v1/profiles?',body:[{id:candidateId,phone:'+2250700000000',role:'candidate'}]},
+    {match:'/auth/v1/user',body:{id:candidateId,email:'awa@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}},
+    {match:'/rest/v1/profiles?',body:[{id:candidateId,email:'awa@example.com',role:'candidate'}]},
     {match:'/rest/v1/payments?',body:[]},
     {match:'/rest/v1/diagnostic_requests?',body:[{id:'77777777-7777-4777-8777-777777777777',payment_status:'rejected',request_status:'received'}]},
     {match:'/rest/v1/rpc/consume_payment_rate_limit',body:[{allowed:true,hits:1,retry_after_seconds:0}]},
-    {match:'/rest/v1/payments',body:({options})=>{inserted=JSON.parse(options.body);return [{id:'99999999-9999-4999-8999-999999999999',...inserted}];}}
+    {match:'/rest/v1/payments',body:({options})=>{inserted=JSON.parse(options.body);return [{id:'99999999-9999-4999-8999-999999999999',...inserted}];}},
+    {match:'/rest/v1/email_notification_outbox',body:[{id:'77777777-7777-4777-8777-777777777777'}]},
+    {match:'/functions/v1/dispatch-email-notifications',body:{ok:true,sent:1}}
   ]);
   try{const response=await submitManualPayment(event('POST',{service_code:'auscultation',amount:1000,diagnostic_request_id:'77777777-7777-4777-8777-777777777777',method:'manual',reference:'NEW-DIAGNOSTIC-REF',proof_path:proofPath}));assert.equal(response.statusCode,201);assert.equal(inserted.diagnostic_request_id,'77777777-7777-4777-8777-777777777777');}finally{mock.restore();}
 });
 
-test('soumission refuse un téléphone Auth qui ne correspond pas au profil candidat', async () => {
+test('soumission refuse une adresse e-mail non vérifiée', async () => {
   setupEnv();
   const mock=mockFetch([
-    {match:'/auth/v1/user',body:{id:candidateId,phone:'+2250500000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}},
-    {match:'/rest/v1/profiles?',body:[{id:candidateId,phone:'+2250700000000',role:'candidate'}]}
+    {match:'/auth/v1/user',body:{id:candidateId,email:'awa@example.com',email_confirmed_at:null}},
+    {match:'/rest/v1/profiles?',body:[{id:candidateId,email:'awa@example.com',role:'candidate'}]}
   ]);
-  try{const response=await submitManualPayment(event('POST',{service_code:'scolarite',amount:10000,inscription_id:'77777777-7777-4777-8777-777777777777',method:'wave',reference:'PHONE-MISMATCH-1',proof_path:proofPath}));assert.equal(response.statusCode,403);assert.match(JSON.parse(response.body).error,/téléphone vérifié/);}finally{mock.restore();}
+  try{const response=await submitManualPayment(event('POST',{service_code:'scolarite',amount:10000,inscription_id:'77777777-7777-4777-8777-777777777777',method:'wave',reference:'PHONE-MISMATCH-1',proof_path:proofPath}));assert.equal(response.statusCode,403);assert.match(JSON.parse(response.body).error,/Adresse e-mail non vérifiée/);}finally{mock.restore();}
 });
 
 test('soumission refuse un justificatif appartenant à un autre compte', async () => {
   setupEnv();
-  const mock = mockFetch([{ match: '/auth/v1/user', body: { id: candidateId, phone: '+2250700000000', phone_confirmed_at: '2026-12-09T08:00:00Z' } }]);
+  const mock = mockFetch([{ match: '/auth/v1/user', body: { id: candidateId, email:'awa@example.com', email_confirmed_at:'2026-12-09T08:00:00Z' } }, {match:'/rest/v1/profiles?',body:[{id:candidateId,email:'awa@example.com',role:'candidate'}]}]);
   try {
     const response = await submitManualPayment(event('POST', { service_code: 'inscription', amount: 2000, service_request_id:'88888888-8888-4888-8888-888888888888', inscription_id:'77777777-7777-4777-8777-777777777777', method: 'manual', reference: 'REF-123', proof_path: `${adminId}/22222222-2222-4222-8222-222222222222.pdf` }));
     assert.equal(response.statusCode, 403);
@@ -103,8 +107,8 @@ test('soumission refuse un justificatif appartenant à un autre compte', async (
 test('soumission détecte un doublon pending et ne crée pas un second paiement', async () => {
   setupEnv();
   const mock = mockFetch([
-    { match: '/auth/v1/user', body: { id: candidateId, phone: '+2250700000000', phone_confirmed_at: '2026-12-09T08:00:00Z' } },
-    { match: '/rest/v1/profiles?', body: [{ id: candidateId, phone: '+2250700000000', role: 'candidate' }] },
+    { match: '/auth/v1/user', body: { id: candidateId, email:'awa@example.com', email_confirmed_at:'2026-12-09T08:00:00Z' } },
+    { match: '/rest/v1/profiles?', body: [{ id: candidateId, email:'awa@example.com', role: 'candidate' }] },
     { match: '/rest/v1/payments?', body: [{ id: '55555555-5555-4555-8555-555555555555', user_id: candidateId, payment_type: 'inscription', service_code:'inscription', service_request_id:'88888888-8888-4888-8888-888888888888', inscription_id:'77777777-7777-4777-8777-777777777777', reference: 'REF-123', amount: 2000, status: 'pending' }] }
   ]);
   try {
@@ -169,7 +173,7 @@ test('soumission manuelle refuse une origine non autorisée', async () => {
 test('file administrative refuse un compte qui ne possède pas le rôle admin', async () => {
   setupEnv();
   const mock = mockFetch([
-    { match: '/auth/v1/user', body: { id: candidateId, phone: '+2250700000000', phone_confirmed_at: '2026-12-09T08:00:00Z' } },
+    { match: '/auth/v1/user', body: { id: candidateId, email:'awa@example.com', email_confirmed_at:'2026-12-09T08:00:00Z' } },
     { match: '/rest/v1/profiles?', body: [{ role: 'candidate' }] }
   ]);
   try {

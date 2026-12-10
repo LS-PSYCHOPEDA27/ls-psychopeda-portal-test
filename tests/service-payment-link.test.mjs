@@ -12,32 +12,34 @@ function setup(){process.env.ALLOWED_ORIGINS=origin;process.env.SUPABASE_URL='ht
 function mockFetch(fn){const original=globalThis.fetch;const calls=[];globalThis.fetch=async(url,options={})=>{const u=String(url);calls.push({url:u,options});const v=fn(u,options,calls);if(!v)throw new Error(`Unexpected fetch ${u}`);return new Response(JSON.stringify(v.body??[]),{status:v.status??200,headers:{'Content-Type':'application/json'}});};return{calls,restore:()=>{globalThis.fetch=original;}};}
 const paymentBody={service_code:'plan_cadenas',amount:1000,method:'manual',reference:'PC-REF-001',proof_path:`${userId}/22222222-2222-4222-8222-222222222222.pdf`,service_request_id:requestId};
 
-test('paiement PLAN-CADENAS est lié à une demande du même téléphone candidat',async()=>{
+test('paiement PLAN-CADENAS est lié à une demande de la même adresse e-mail',async()=>{
   setup();let inserted;
   const mock=mockFetch((url,options)=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
-    if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,role:'candidate',phone:'+2250700000000'}]};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'candidate@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,email:'candidate@example.com',role:'candidate',access_mode:'active'}]};
     if(url.includes('/rest/v1/payments?'))return{body:[]};
-    if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[{id:requestId,service_type:'plan_cadenas',phone:'+2250700000000',expected_amount:1000,payment_status:'pending'}]};
+    if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[{id:requestId,service_type:'plan_cadenas',email:'candidate@example.com',expected_amount:1000,payment_status:'pending'}]};
     if(url.includes('/rest/v1/rpc/consume_payment_rate_limit'))return{body:[{allowed:true,hits:1,retry_after_seconds:0}]};
     if(url.endsWith('/rest/v1/payments')){inserted=JSON.parse(options.body);return{body:[{id:'66666666-6666-4666-8666-666666666666',...inserted}]};}
+    if(url.includes('/rest/v1/email_notification_outbox'))return{body:[{id:'77777777-7777-4777-8777-777777777777'}]};
+    if(url.includes('/functions/v1/dispatch-email-notifications'))return{body:{ok:true,sent:1}};
   });
   try{const r=await submitManualPayment(event('POST',paymentBody));assert.equal(r.statusCode,201);assert.equal(inserted.service_request_id,requestId);assert.equal(inserted.service_code,'plan_cadenas');}finally{mock.restore();}
 });
 
-test('paiement service refuse une demande appartenant à un autre numéro',async()=>{
+test('paiement service refuse une demande appartenant à une autre adresse e-mail',async()=>{
   setup();const mock=mockFetch(url=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
-    if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,role:'candidate',phone:'+2250700000000'}]};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'candidate@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,email:'candidate@example.com',role:'candidate',access_mode:'active'}]};
     if(url.includes('/rest/v1/payments?'))return{body:[]};
     if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[]};
   });
   try{const r=await submitManualPayment(event('POST',paymentBody));assert.equal(r.statusCode,409);}finally{mock.restore();}
 });
 
-test('candidat reçoit son historique de demandes et son numéro doit être vérifié',async()=>{
+test('candidat reçoit son historique de demandes après vérification de son e-mail',async()=>{
   setup();const mock=mockFetch(url=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'candidate@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}};
     if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,phone:'+2250700000000',role:'candidate'}]};
     if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[{id:requestId,service_type:'plan_cadenas',expected_amount:1000,payment_status:'pending'}]};
   });

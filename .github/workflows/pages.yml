@@ -34,13 +34,13 @@ jobs:
 
       - name: Vérifier et construire
         env:
-          SUPABASE_ENVIRONMENT: production
-          SUPABASE_PROJECT_REF: gsjuduwnqnrpaxrekiwc
-          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io
-          PUBLIC_SUPABASE_URL: https://gsjuduwnqnrpaxrekiwc.supabase.co
-          PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Yyu8zaFF3o_UIkm7hGzPJg_QYoz6zMg
-          ALLOW_PRODUCTION_PUBLIC_CLIENT: "true"
-          CONFIRM_PRODUCTION_PUBLIC_CLIENT: I_CONFIRM_REAL_CANDIDATES_USE_PRODUCTION
+          SUPABASE_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+          SUPABASE_PROJECT_REF: ${{ github.event_name == 'pull_request' && '' || 'gsjuduwnqnrpaxrekiwc' }}
+          PUBLIC_SITE_URL: ${{ github.event_name == 'pull_request' && '' || 'https://ls-psychopeda27.github.io' }}
+          PUBLIC_SUPABASE_URL: ${{ github.event_name == 'pull_request' && '' || 'https://gsjuduwnqnrpaxrekiwc.supabase.co' }}
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ github.event_name == 'pull_request' && '' || 'sb_publishable_Yyu8zaFF3o_UIkm7hGzPJg_QYoz6zMg' }}
+          ALLOW_PRODUCTION_PUBLIC_CLIENT: ${{ github.event_name == 'pull_request' && 'false' || 'true' }}
+          CONFIRM_PRODUCTION_PUBLIC_CLIENT: ${{ github.event_name == 'pull_request' && '' || 'I_CONFIRM_REAL_CANDIDATES_USE_PRODUCTION' }}
         run: npm run build
 
       - name: Préparer l’artefact GitHub Pages
