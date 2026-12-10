@@ -267,24 +267,22 @@ $('signupForm').addEventListener('submit', async (event) => {
   }
   const button=$('signupButton'); button.disabled=true;
   try {
-    let data;
-    const created=await client.auth.signUp({phone,password,options:{data:{display_name:name}}});
-    if(created.error){
-      if(/already registered|already been registered|user already exists/i.test(created.error.message||'')){
-        const otp=await client.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});
-        if(otp.error)throw otp.error;
-        pendingSignupPassword=password;
-        data=otp.data;
-      }else throw created.error;
-    }else data=created.data;
+    const response=await fetch(`${integration.supabaseUrl}/functions/v1/request-candidate-otp`,{
+      method:'POST',
+      headers:{apikey:integration.publishableKey,'Content-Type':'application/json'},
+      body:JSON.stringify({phone,password,display_name:name})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok || !result.ok) throw new Error(result.error||'Service OTP indisponible.');
+    if(result.existing_account) pendingSignupPassword=password;
     pendingSignupPhone=phone;
     $('otpPanel').classList.remove('hidden');
     $('otpPhone').textContent=phone;
     $('signupPassword').value=''; $('signupPassword2').value='';
-    status('signupStatus',data?.session?'Compte créé. Vérification du numéro…':'Un code SMS a été demandé. Saisissez-le pour vérifier votre numéro.','ok');
-    if(data?.session?.access_token) await activateCandidateAccount(data.session.access_token);
+    status('signupStatus',result.message||'Si votre numéro correspond à un dossier admissible, un code SMS sera envoyé.','ok');
+    if(result.session?.access_token) await activateCandidateAccount(result.session.access_token);
   } catch(error) {
-    status('signupStatus',error.message?.includes('inscription préalable') || error.message?.includes('préalable') ? 'Aucune demande d’inscription préalable ne correspond à ce numéro. Envoyez d’abord le formulaire public ou contactez la Direction.' : 'Création impossible. Vérifiez que vous avez déjà transmis une demande d’inscription et que le numéro correspond.','error');
+    status('signupStatus',error.message||'Création impossible. Réessayez plus tard.','error');
   } finally { button.disabled=false; }
 });
 
