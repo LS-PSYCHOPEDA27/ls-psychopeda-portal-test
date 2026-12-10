@@ -320,7 +320,7 @@ footer{color:#a0a8b2}
       <div><label for="publicServiceType">Votre demande</label><select id="publicServiceType" required><option value="registration">Demande d’inscription — 2 000 F CFA</option><option value="plan_cadenas">PLAN-CADENAS — 1 000 F CFA</option><option value="premium_guide">Guide Premium — 5 000 F CFA</option><option value="moteur_urgence">Moteur d’urgence — 1 000 F CFA (15 places offertes sous réserve)</option><option value="coffre_fort">Coffre-fort Premium — 1 000 F CFA</option></select></div>
       <div><label for="publicFullName">Nom et prénoms</label><input id="publicFullName" maxlength="160" required autocomplete="name"></div>
       <div><label for="publicPhone">Téléphone WhatsApp</label><input id="publicPhone" type="tel" placeholder="07 00 00 00 00" required autocomplete="tel"></div>
-      <div><label for="publicEmail">E-mail (facultatif)</label><input id="publicEmail" type="email" maxlength="254" autocomplete="email"></div>
+      <div><label for="publicEmail">E-mail (obligatoire)</label><input id="publicEmail" type="email" maxlength="254" autocomplete="email" required></div>
       <div><label for="publicLeadSource">Comment avez-vous connu LS-PSYCHOPEDA ?</label><select id="publicLeadSource" required><option value="">Sélectionner</option><option value="FACEBOOK">Facebook</option><option value="YOUTUBE">YouTube</option><option value="WHATSAPP">WhatsApp</option><option value="SMS">SMS</option><option value="EMAIL">E-mail</option><option value="SITE_WEB">Site internet</option><option value="PARRAINAGE">Parrainage</option><option value="AUTRE">Autre</option></select></div>
       <div id="publicLeadSourceDetailWrap" class="hidden"><label for="publicLeadSourceDetail">Précisez la source</label><input id="publicLeadSourceDetail" maxlength="160"></div>
       <div><label for="publicPathway">Votre profil / parcours</label><select id="publicPathway"><option value="">Sélectionner</option><option>INFAS</option><option>CAFOP</option><option>Concours direct</option><option>Concours professionnel</option><option>Autre</option></select></div>
@@ -338,17 +338,14 @@ footer{color:#a0a8b2}
 <section class="showcase" id="exercices-quotidiens" aria-labelledby="dailyExerciseTitle">
   <div class="showcase-heading"><div><h2 id="dailyExerciseTitle">Espace des exercices quotidiens</h2><p>Logique · Statut général de la Fonction publique · Psychopédagogie</p></div></div>
   <div class="pricing-note">
-    <p>Deux essais gratuits au total, toutes matières confondues. Le numéro doit être vérifié par SMS. La correction est différée ; le compteur est contrôlé côté serveur.</p>
-    <form id="exerciseOtpRequestForm" class="form-grid">
-      <div><label for="exerciseVisitorPhone">Téléphone ivoirien</label><input id="exerciseVisitorPhone" type="tel" placeholder="07 00 00 00 00" required></div>
-      <div><button class="btn" id="exerciseOtpRequestButton" type="submit">Recevoir mon code SMS</button></div>
+    <p>Deux essais gratuits au total, toutes matières confondues. L’accès est réservé aux candidats connectés avec leur adresse e-mail et leur mot de passe. La correction est différée ; le compteur est contrôlé côté serveur.</p>
+    <form id="exerciseAuthForm" class="form-grid">
+      <div><label for="exerciseEmail">Adresse e-mail</label><input id="exerciseEmail" type="email" autocomplete="username" maxlength="254" required></div>
+      <div><label for="exercisePassword">Mot de passe</label><input id="exercisePassword" type="password" autocomplete="current-password" required></div>
+      <div><button class="btn" id="exerciseLoginButton" type="submit">Se connecter et ouvrir les exercices</button></div>
     </form>
-    <form id="exerciseOtpVerifyForm" class="form-grid hidden">
-      <div><label for="exerciseVisitorOtp">Code SMS à 6 chiffres</label><input id="exerciseVisitorOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
-      <div><button class="btn" id="exerciseOtpVerifyButton" type="submit">Vérifier et ouvrir les exercices</button></div>
-    </form>
-    <p id="exerciseAuthStatus" class="note" role="status" aria-live="polite"></p>
-    <p id="exerciseQuotaStatus" class="note" role="status" aria-live="polite">Connectez votre numéro pour consulter vos essais gratuits.</p>
+    <p id="exerciseAuthStatus" class="note" role="status" aria-live="polite">Connectez-vous avec votre e-mail et votre mot de passe pour accéder aux exercices.</p>
+    <p id="exerciseQuotaStatus" class="note" role="status" aria-live="polite">Espace verrouillé jusqu’à la connexion.</p>
   </div>
   <div id="dailyExerciseList" class="grid"><p class="note">Chargement des exercices du jour…</p></div>
 </section>
