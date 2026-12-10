@@ -42,13 +42,14 @@
       campaign_code: new URLSearchParams(location.search).get('campaign') || '',
       website: $('publicWebsite').value
     };
-    if (!payload.email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(payload.email)) { status.textContent = 'Une adresse e-mail valide est obligatoire.'; return; }
+    if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(payload.email)) { status.textContent = 'Une adresse e-mail valide est obligatoire.'; return; }
     button.disabled = true;
     button.textContent = 'Transmission…';
     try {
       const config = window.LS_PSYCHOPEDA_CANDIDATE_CONFIG || {};
       if (!config.supabaseUrl || !config.publishableKey) throw new Error('Le service de demande n’est pas configuré.');
-      const response = await fetch(`${config.supabaseUrl.replace(/\\/$/, '')}/functions/v1/submit-service-request`, {
+      const supabaseBase = config.supabaseUrl.endsWith('/') ? config.supabaseUrl.slice(0, -1) : config.supabaseUrl;
+      const response = await fetch(`${supabaseBase}/functions/v1/submit-service-request`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', apikey: config.publishableKey }, body: JSON.stringify(payload)
       });
       const result = await response.json().catch(() => ({}));
