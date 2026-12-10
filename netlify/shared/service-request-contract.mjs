@@ -24,7 +24,7 @@ export function validatePublicServiceRequest(input = {}) {
   const phone = `+225${local}`;
 
   const email = clean(input.email, 254).toLowerCase();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Adresse e-mail invalide.' };
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Une adresse e-mail valide est obligatoire.' };
 
   const pathway = clean(input.pathway, 120);
   const targetExam = clean(input.target_exam, 160);
@@ -45,7 +45,7 @@ export function validatePublicServiceRequest(input = {}) {
     service_type: serviceType,
     full_name: fullName,
     phone,
-    email: email || null,
+    email,
     pathway: pathway || null,
     target_exam: targetExam || null,
     expected_amount: service.amount,
@@ -54,5 +54,5 @@ export function validatePublicServiceRequest(input = {}) {
     payment_status: 'pending',
     lead_source_first: leadSource, lead_source_last: leadSource, lead_source_detail: leadSourceDetail || null,
     utm_source: utm.utm_source || null, utm_medium: utm.utm_medium || null, utm_campaign: utm.utm_campaign || null, campaign_code: utm.campaign_code || null
-  }, service, attribution: { source: leadSource, source_detail: leadSourceDetail || null, ...utm, captured_from: serviceType === 'registration' ? 'registration' : 'service', consent_contact: true } };
+  }, service, attribution: { source: leadSource, source_detail: leadSourceDetail || null, email, ...utm, captured_from: serviceType === 'registration' ? 'registration' : 'service', consent_contact: true } };
 }
