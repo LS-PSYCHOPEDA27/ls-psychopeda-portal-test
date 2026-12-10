@@ -51,7 +51,7 @@
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || 'Envoi impossible.');
       status.textContent = result.reference
-        ? `Demande enregistrée. Référence : ${result.reference}. La Direction doit encore examiner votre dossier. Aucun paiement ni compte n’est confirmé.`
+        ? `Demande enregistrée. Référence : ${result.reference}. ${result.notification_sent ? 'La Direction a été avisée par e-mail.' : 'La notification e-mail à la Direction reste à configurer.'} Aucun paiement ni compte n’est confirmé.`
         : 'Demande reçue.';
       status.style.color = '#8de3a8';
       form.reset();
