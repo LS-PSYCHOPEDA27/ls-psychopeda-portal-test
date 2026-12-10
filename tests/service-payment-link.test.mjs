@@ -29,8 +29,8 @@ test('paiement PLAN-CADENAS est lié à une demande de la même adresse e-mail',
 
 test('paiement service refuse une demande appartenant à une autre adresse e-mail',async()=>{
   setup();const mock=mockFetch(url=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
-    if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,role:'candidate',phone:'+2250700000000'}]};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'candidate@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,email:'candidate@example.com',role:'candidate',access_mode:'active'}]};
     if(url.includes('/rest/v1/payments?'))return{body:[]};
     if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[]};
   });
@@ -39,7 +39,7 @@ test('paiement service refuse une demande appartenant à une autre adresse e-mai
 
 test('candidat reçoit son historique de demandes après vérification de son e-mail',async()=>{
   setup();const mock=mockFetch(url=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'candidate@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}};
     if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,phone:'+2250700000000',role:'candidate'}]};
     if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[{id:requestId,service_type:'plan_cadenas',expected_amount:1000,payment_status:'pending'}]};
   });
