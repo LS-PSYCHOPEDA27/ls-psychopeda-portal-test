@@ -15,7 +15,7 @@ function setup(routes){process.env.ALLOWED_ORIGINS=origin;process.env.SUPABASE_U
 test('candidate creates a private support ticket after verified login',async()=>{
  let inserted;const mock=setup([
   {match:'/auth/v1/user',body:{id:candidate,phone_confirmed_at:'2026-12-09T09:00:00Z'}},
-  {match:'/rest/v1/profiles?',body:[{id:candidate,role:'candidate',phone:'+2250700000000',access_mode:'active'}]},
+  {match:'/rest/v1/profiles?',body:[{id:candidate,email:'awa@example.com',role:'candidate',phone:'+2250700000000',access_mode:'active'}]},
   {match:'/rest/v1/rpc/consume_payment_rate_limit',body:[{allowed:true,retry_after_seconds:0}]},
   {match:'/rest/v1/support_tickets',body:({options})=>{inserted=JSON.parse(options.body);return[{id:ticket,...inserted}];}}
  ]);
@@ -24,8 +24,8 @@ test('candidate creates a private support ticket after verified login',async()=>
 
 test('candidate ticket list is filtered to the authenticated user',async()=>{
  let requested='';const mock=setup([
-  {match:'/auth/v1/user',body:{id:candidate}},
-  {match:'/rest/v1/profiles?',body:[{id:candidate,role:'candidate',phone:'+2250700000000'}]},
+  {match:'/auth/v1/user',body:{id:candidate,email:'awa@example.com',email_confirmed_at:'2026-12-09T09:00:00Z'}},
+  {match:'/rest/v1/profiles?',body:[{id:candidate,email:'awa@example.com',role:'candidate',phone:'+2250700000000'}]},
   {match:'/rest/v1/support_tickets?',body:({url})=>{requested=url;return[{id:ticket,user_id:candidate}];}}
  ]);
  try{const r=await listCandidate(event('GET'));assert.equal(r.statusCode,200);assert.match(requested,/user_id=eq\./);assert.equal(JSON.parse(r.body).tickets.length,1);}finally{mock.restore();}
@@ -34,7 +34,7 @@ test('candidate ticket list is filtered to the authenticated user',async()=>{
 test('candidate cannot reply to a ticket owned by another account',async()=>{
  const mock=setup([
   {match:'/auth/v1/user',body:{id:candidate}},
-  {match:'/rest/v1/profiles?',body:[{id:candidate,role:'candidate'}]},
+  {match:'/rest/v1/profiles?',body:[{id:candidate,email:'awa@example.com',role:'candidate'}]},
   {match:'/rest/v1/rpc/consume_payment_rate_limit',body:[{allowed:true,retry_after_seconds:0}]},
   {match:'/rest/v1/support_tickets?',body:[]}
  ]);
