@@ -30,7 +30,7 @@ test('course documents are loaded through RLS and signed URLs', () => {
 
 test('candidate portal no longer queries absent generation tables or columns', () => {
   assert.doesNotMatch(js, /from\(['\"]candidate_pre_registrations['\"]\)|select\([^)]*candidate_code/);
-  assert.match(js, /activate-candidate-account/); assert.match(js, /auth\.signUp/); assert.match(js, /auth\.verifyOtp/); assert.match(js, /activate-candidate-account/);
+  assert.match(js, /activate-candidate-account/); assert.match(js, /auth\.signUp/); assert.match(js, /auth\.verifyOtp/); assert.match(js, /type:'signup'/); assert.match(js, /signInWithPassword/); assert.match(js, /activate-candidate-account/);
 });
 
 test('le tableau de bord admin est réellement affichable et charge sa file', () => {
@@ -70,10 +70,14 @@ test('les fonctions validées sont isolées dans le répertoire Netlify publié'
   assert.match(config, /functions = "netlify\/functions"/);
 });
 
-test('création de compte protégée par préinscription et vérification OTP', () => {
-  assert.match(html, /id="signupPhone"[^>]*disabled/);
-  assert.match(html, /id="signupPassword"[^>]*disabled/);
-  assert.match(html, /id="signupButton"[^>]*disabled/);
+test('création de compte utilise nom, e-mail, mot de passe et OTP e-mail', () => {
+  assert.match(html, /id="signupName"/);
+  assert.match(html, /id="signupEmail"[^>]*type="email"/);
+  assert.doesNotMatch(html, /id="signupPhone"/);
+  assert.match(html, /id="signupPassword"/);
+  assert.match(html, /id="signupPassword2"/);
+  assert.match(html, /id="signupButton"[^>]*>Créer mon compte/);
+  assert.match(html, /Code reçu par e-mail/);
   assert.match(html, /id="otpPanel"/);
   assert.match(js, /auth\.signUp/);
   assert.match(js, /auth\.verifyOtp/);
