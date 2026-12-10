@@ -1,0 +1,25 @@
+name: Email-only authentication checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'netlify/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/email-auth-checks.yml'
+  push:
+    branches: [feat/email-only-auth]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
