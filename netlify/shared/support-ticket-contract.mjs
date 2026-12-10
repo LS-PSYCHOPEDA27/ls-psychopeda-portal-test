@@ -1,5 +1,5 @@
 const clean = (value, max) => String(value ?? '').trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, max);
-const CATEGORIES = new Set(['compte_otp','inscription','paiement','acces_cours','document','service','technique','autre']);
+const CATEGORIES = new Set(['compte_email','compte_otp','inscription','paiement','acces_cours','document','service','technique','autre']);
 const STATUSES = new Set(['received','in_progress','waiting_candidate','resolved','closed']);
 export function validateSupportTicket(input = {}) {
   const category = clean(input.category, 40);
