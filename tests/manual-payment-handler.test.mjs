@@ -97,7 +97,7 @@ test('soumission refuse une adresse e-mail non vérifiée', async () => {
 
 test('soumission refuse un justificatif appartenant à un autre compte', async () => {
   setupEnv();
-  const mock = mockFetch([{ match: '/auth/v1/user', body: { id: candidateId, email:'awa@example.com', email_confirmed_at:'2026-12-09T08:00:00Z' } }]);
+  const mock = mockFetch([{ match: '/auth/v1/user', body: { id: candidateId, email:'awa@example.com', email_confirmed_at:'2026-12-09T08:00:00Z' } }, {match:'/rest/v1/profiles?',body:[{id:candidateId,email:'awa@example.com',role:'candidate'}]}]);
   try {
     const response = await submitManualPayment(event('POST', { service_code: 'inscription', amount: 2000, service_request_id:'88888888-8888-4888-8888-888888888888', inscription_id:'77777777-7777-4777-8777-777777777777', method: 'manual', reference: 'REF-123', proof_path: `${adminId}/22222222-2222-4222-8222-222222222222.pdf` }));
     assert.equal(response.statusCode, 403);
