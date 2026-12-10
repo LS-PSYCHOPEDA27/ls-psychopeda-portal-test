@@ -9,7 +9,7 @@ export async function handler(event){
  if(!UUID.test(assignment)||submission.length<5)return json(400,{ok:false,error:'Sélectionnez un devoir et saisissez une réponse suffisante.'},headers);
  try{
   const a=await authenticateCandidate(event);if(!a.ok)return json(a.statusCode,{ok:false,error:a.error},headers);
-  const base=process.env.SUPABASE_URL?.replace(/\\/$/,'');const key=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY;if(!base||!key)throw new Error('SUPABASE_PUBLIC_KEY_MISSING');
+  const base=process.env.SUPABASE_URL?.replace(/\/$/,'');const key=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY;if(!base||!key)throw new Error('SUPABASE_PUBLIC_KEY_MISSING');
   const r=await fetch(base+'/rest/v1/homework_submissions',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+a.token,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({assignment_id:assignment,user_id:a.user.id,submission_text:submission,status:'submitted'})});
   if(!r.ok){const detail=await r.text();console.error('candidate-submit-homework:',detail);if(detail.includes('homework_submissions_assignment_id_user_id_key'))return json(409,{ok:false,error:'Vous avez déjà remis ce devoir. Contactez l’équipe pour un complément.'},headers);return json(409,{ok:false,error:'Remise refusée : vérifiez vos droits d’accès et la date limite.'},headers);}
   const saved=(await r.json())[0]||null;
