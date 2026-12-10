@@ -1,23 +1,54 @@
 name: Publier la vitrine sur GitHub Pages
+
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
+      - fix/github-pages-workflow
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
+concurrency:
+  group: github-pages-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  build:
+    name: Vérifier et construire le site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Vérifier et construire
+        run: npm run build
+
+      - name: Préparer l’artefact GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
   deploy:
+    name: Publier sur GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: 'site'
-      - id: deployment
+      - name: Configurer GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Déployer le site
+        id: deployment
         uses: actions/deploy-pages@v4
