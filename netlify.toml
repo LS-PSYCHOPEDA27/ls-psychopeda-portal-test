@@ -11,7 +11,7 @@
   PUBLIC_SUPABASE_URL = "https://efwkgksgpcwjcjbzwtia.supabase.co"
   SUPABASE_URL = "https://efwkgksgpcwjcjbzwtia.supabase.co"
   PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz"
-  ALLOWED_ORIGINS = "https://ls-psychopeda-test.netlify.app"
+  ALLOWED_ORIGINS = "https://ls-psychopeda-test.netlify.app,https://deploy-preview-1--ls-psychopeda-test.netlify.app"
 
 [functions]
   node_bundler = "esbuild"
