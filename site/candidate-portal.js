@@ -2,6 +2,7 @@ import { normalizePhone, isValidIvoryCoastPhone, formatCfa, paymentStatusLabel, 
 
 // Sécurité par défaut : aucun accès distant tant qu’un environnement explicitement autorisé
 // (TEST exact ou PRODUCTION exacte avec allowProduction=true) n’est pas configuré.
+// Les opérations de compte, paiement et validation administrative passent par les Edge Functions du projet TEST ; les autres modules restent à migrer avant activation complète.
 const integration = window.LS_PSYCHOPEDA_CANDIDATE_CONFIG ?? null;
 const paymentProofBucket = integration?.paymentProofBucket || 'payment-proofs';
 const premiumDocumentsBucket = integration?.premiumDocumentsBucket || 'premium-documents';
