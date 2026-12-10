@@ -12,12 +12,12 @@ const event=(method,body='{}',authorization='Bearer valid-token')=>({httpMethod:
 function setup(){process.env.ALLOWED_ORIGINS=origin;process.env.SUPABASE_URL='https://test-project.supabase.co';process.env.SUPABASE_SECRET_KEY='sb_secret_unit_test';}
 function mockFetch(fn){const original=globalThis.fetch;const calls=[];globalThis.fetch=async(url,options={})=>{const u=String(url);calls.push({url:u,options});const result=fn(u,options,calls);if(!result)throw new Error(`Unexpected fetch ${u}`);return new Response(JSON.stringify(result.body??[]),{status:result.status??200,headers:{'Content-Type':'application/json'}});};return{calls,restore:()=>{globalThis.fetch=original;}};}
 
-test('activation candidat exige OTP confirmé, préinscription et crée profil + inscription pending',async()=>{
+test('activation candidat exige e-mail confirmé, préinscription et crée profil + inscription pending',async()=>{
   setup();const inserted=[];
   const mock=mockFetch((url,options)=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'awa@example.com',email_confirmed_at:'2026-12-09T08:00:00Z'}};
     if(url.includes('/rest/v1/profiles?'))return{body:[]};
-    if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[{id:'55555555-5555-4555-8555-555555555555',full_name:'Awa Koffi',phone:'+2250700000000',pathway:'Instituteur adjoint',target_exam:'CAP Instituteur'}]};
+    if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[{id:'55555555-5555-4555-8555-555555555555',full_name:'Awa Koffi',email:'awa@example.com',pathway:'Instituteur adjoint',target_exam:'CAP Instituteur'}]};
     if(url.endsWith('/rest/v1/profiles')){inserted.push(JSON.parse(options.body));return{body:[]};}
     if(url.includes('/rest/v1/inscriptions?'))return{body:[]};
     if(url.endsWith('/rest/v1/inscriptions')){inserted.push(JSON.parse(options.body));return{body:[{id:inscriptionId,status:'pending'}]};}
@@ -34,8 +34,8 @@ test('activation candidat exige OTP confirmé, préinscription et crée profil +
   }finally{mock.restore();}
 });
 
-test('activation refuse un téléphone non vérifié',async()=>{
-  setup();const mock=mockFetch(url=>url.includes('/auth/v1/user')?{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:null}}:null);
+test('activation refuse une adresse e-mail non vérifiée',async()=>{
+  setup();const mock=mockFetch(url=>url.includes('/auth/v1/user')?{body:{id:userId,email:'awa@example.com',email_confirmed_at:null}}:null);
   try{const response=await activateCandidate(event('POST'));assert.equal(response.statusCode,403);}finally{mock.restore();}
 });
 
