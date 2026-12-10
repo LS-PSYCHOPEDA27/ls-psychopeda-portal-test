@@ -51,6 +51,12 @@ function status(id, message = '', kind = '') {
   node.className = `status ${kind}`.trim();
 }
 
+async function candidateApiFetch(action, options = {}) {
+  const headers = new Headers(options.headers || {});
+  headers.set('apikey', integration.publishableKey);
+  return fetch(`${integration.supabaseUrl}/functions/v1/candidate-portal-api?action=${encodeURIComponent(action)}`, { ...options, headers });
+}
+
 function showDashboard(show) {
   $('authPanel').classList.toggle('hidden', show);
   $('dashboard').classList.toggle('hidden', !show);
@@ -267,24 +273,22 @@ $('signupForm').addEventListener('submit', async (event) => {
   }
   const button=$('signupButton'); button.disabled=true;
   try {
-    let data;
-    const created=await client.auth.signUp({phone,password,options:{data:{display_name:name}}});
-    if(created.error){
-      if(/already registered|already been registered|user already exists/i.test(created.error.message||'')){
-        const otp=await client.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});
-        if(otp.error)throw otp.error;
-        pendingSignupPassword=password;
-        data=otp.data;
-      }else throw created.error;
-    }else data=created.data;
+    const response=await fetch(`${integration.supabaseUrl}/functions/v1/request-candidate-otp`,{
+      method:'POST',
+      headers:{apikey:integration.publishableKey,'Content-Type':'application/json'},
+      body:JSON.stringify({phone,password,display_name:name})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok || !result.ok) throw new Error(result.error||'Service OTP indisponible.');
+    if(result.existing_account) pendingSignupPassword=password;
     pendingSignupPhone=phone;
     $('otpPanel').classList.remove('hidden');
     $('otpPhone').textContent=phone;
     $('signupPassword').value=''; $('signupPassword2').value='';
-    status('signupStatus',data?.session?'Compte créé. Vérification du numéro…':'Un code SMS a été demandé. Saisissez-le pour vérifier votre numéro.','ok');
-    if(data?.session?.access_token) await activateCandidateAccount(data.session.access_token);
+    status('signupStatus',result.message||'Si votre numéro correspond à un dossier admissible, un code SMS sera envoyé.','ok');
+    if(result.session?.access_token) await activateCandidateAccount(result.session.access_token);
   } catch(error) {
-    status('signupStatus',error.message?.includes('inscription préalable') || error.message?.includes('préalable') ? 'Aucune demande d’inscription préalable ne correspond à ce numéro. Envoyez d’abord le formulaire public ou contactez la Direction.' : 'Création impossible. Vérifiez que vous avez déjà transmis une demande d’inscription et que le numéro correspond.','error');
+    status('signupStatus',error.message||'Création impossible. Réessayez plus tard.','error');
   } finally { button.disabled=false; }
 });
 
@@ -733,15 +737,15 @@ $('refreshAdminPremium').addEventListener('click',loadAdminPremiumOptions);
 
 
 
-async function loadCandidatePaymentAdjustments(){const box=$('candidateAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Historique indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} · ${req.payments?.reference||'Paiement'}`));card.append(node('p','small muted',`${req.status} · ${safeDate(req.created_at)}`));card.append(node('p','small',req.reason));if(req.decision_note)card.append(node('p','small muted',req.decision_note));box.append(card);}}
-$('paymentAdjustmentForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('adjustmentSubmitButton');button.disabled=true;try{const {data}=await client.auth.getSession();const amount=$('adjustmentAmount').value;const r=await fetch('/.netlify/functions/candidate-request-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({payment_id:$('adjustmentPayment').value,adjustment_type:$('adjustmentType').value,amount:amount?Number(amount):null,reason:$('adjustmentReason').value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Demande non transmise.');status('adjustmentStatus',out.message,'ok');$('adjustmentReason').value='';$('adjustmentAmount').value='';await loadCandidatePaymentAdjustments();}catch(error){status('adjustmentStatus',error.message,'error');}finally{button.disabled=false;}});
+async function loadCandidatePaymentAdjustments(){const box=$('candidateAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes…'));const {data}=await client.auth.getSession();const r=await candidateApiFetch('candidate-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Historique indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} · ${req.payments?.reference||'Paiement'}`));card.append(node('p','small muted',`${req.status} · ${safeDate(req.created_at)}`));card.append(node('p','small',req.reason));if(req.decision_note)card.append(node('p','small muted',req.decision_note));box.append(card);}}
+$('paymentAdjustmentForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('adjustmentSubmitButton');button.disabled=true;try{const {data}=await client.auth.getSession();const amount=$('adjustmentAmount').value;const r=await candidateApiFetch('candidate-request-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({payment_id:$('adjustmentPayment').value,adjustment_type:$('adjustmentType').value,amount:amount?Number(amount):null,reason:$('adjustmentReason').value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Demande non transmise.');status('adjustmentStatus',out.message,'ok');$('adjustmentReason').value='';$('adjustmentAmount').value='';await loadCandidatePaymentAdjustments();}catch(error){status('adjustmentStatus',error.message,'error');}finally{button.disabled=false;}});
 
 async function loadAdminAdjustments(){const box=$('adminAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes de réexamen…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'File indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} — ${req.payments?.reference||req.payment_id}`));card.append(node('p','small muted',`${req.payments?.amount||'—'} F CFA · ${req.status} · candidat ${req.requested_by||'—'}`));card.append(node('p','small',req.reason));if(req.status==='pending'||req.status==='approved'){const decisions=req.status==='pending'?[['approved','Approuver la demande'],['rejected','Rejeter la demande']]:[['processed','Consigner le traitement manuel']];for(const [decision,label] of decisions){const btn=node('button','btn ghost',label);btn.type='button';btn.addEventListener('click',async()=>{let note=window.prompt(decision==='processed'?'Décrivez le traitement manuel réellement effectué :':'Motif ou note administrative :')||'';let ref='';if(decision==='processed')ref=window.prompt('Référence du traitement manuel / reçu :')||'';if(decision==='processed'&&(note.trim().length<5||ref.trim().length<3))return;btn.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch('/.netlify/functions/admin-update-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:req.id,status:decision,note,resolution_reference:ref})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Décision non enregistrée.');status('adminPaymentStatus',result.message,'ok');await loadAdminAdjustments();}catch(error){status('adminPaymentStatus',error.message,'error');btn.disabled=false;}});card.append(btn);}}box.append(card);}}
 $('refreshAdminAdjustments')?.addEventListener('click',loadAdminAdjustments);
 
 async function loadCandidateHomework(){
- const box=$('candidateHomeworkList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des devoirs…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-homework',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Devoirs indisponibles.'));return;}if(!out.assignments?.length){box.append(node('p','empty','Aucun devoir publié pour votre formation.'));return;}
- for(const a of out.assignments){const card=node('article','item');card.append(node('strong','',a.title));card.append(node('p','small muted',`${a.subject} · ${a.formation} · ${a.assignment_type} · ${a.due_at?safeDate(a.due_at):'Sans date limite'}`));card.append(node('p','',a.instructions));const existing=(a.homework_submissions||[])[0];if(existing){card.append(node('p','small muted',`Remise : ${existing.status} · ${safeDate(existing.submitted_at)}`));if(existing.feedback)card.append(node('p','small',`Retour pédagogique : ${existing.feedback}`));}else{const form=node('form','');const answer=node('textarea','');answer.rows=5;answer.maxLength=12000;answer.placeholder='Rédigez votre réponse ici…';answer.required=true;const send=node('button','btn','Remettre le devoir');send.type='submit';form.append(answer,send);form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch('/.netlify/functions/candidate-submit-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({assignment_id:a.id,submission_text:answer.value})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Remise non enregistrée.');status('courseAccessStatus','Devoir remis avec succès.','ok');await loadCandidateHomework();}catch(error){status('courseAccessStatus',error.message,'error');send.disabled=false;}});card.append(form);}box.append(card);}
+ const box=$('candidateHomeworkList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des devoirs…'));const {data}=await client.auth.getSession();const r=await candidateApiFetch('candidate-list-homework',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Devoirs indisponibles.'));return;}if(!out.assignments?.length){box.append(node('p','empty','Aucun devoir publié pour votre formation.'));return;}
+ for(const a of out.assignments){const card=node('article','item');card.append(node('strong','',a.title));card.append(node('p','small muted',`${a.subject} · ${a.formation} · ${a.assignment_type} · ${a.due_at?safeDate(a.due_at):'Sans date limite'}`));card.append(node('p','',a.instructions));const existing=(a.homework_submissions||[])[0];if(existing){card.append(node('p','small muted',`Remise : ${existing.status} · ${safeDate(existing.submitted_at)}`));if(existing.feedback)card.append(node('p','small',`Retour pédagogique : ${existing.feedback}`));}else{const form=node('form','');const answer=node('textarea','');answer.rows=5;answer.maxLength=12000;answer.placeholder='Rédigez votre réponse ici…';answer.required=true;const send=node('button','btn','Remettre le devoir');send.type='submit';form.append(answer,send);form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await candidateApiFetch('candidate-submit-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({assignment_id:a.id,submission_text:answer.value})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Remise non enregistrée.');status('courseAccessStatus','Devoir remis avec succès.','ok');await loadCandidateHomework();}catch(error){status('courseAccessStatus',error.message,'error');send.disabled=false;}});card.append(form);}box.append(card);}
 }
 
 let editingHomeworkId=null;
@@ -755,7 +759,7 @@ $('refreshAdminHomework')?.addEventListener('click',loadAdminHomework);
 
 async function loadCandidateVideos(){
  const box=$('candidateVideoCatalog');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des vidéos…'));
- const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-videos',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
+ const {data}=await client.auth.getSession();const r=await candidateApiFetch('candidate-list-videos',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
  if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Vidéothèque indisponible.'));return;}
  if(!out.videos?.length){box.append(node('p','empty','Aucune vidéo publiée et autorisée pour votre formation.'));return;}
  for(const video of out.videos){const card=node('article','item');card.append(node('strong','',video.title));card.append(node('p','small muted',`${video.subject} · ${video.formation||'Ressource gratuite'} · ${video.content_type}`));if(video.description)card.append(node('p','small',video.description));if(video.playback_url){const link=node('a','btn ghost','Lire la vidéo');link.href=video.playback_url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);}box.append(card);}
@@ -776,7 +780,7 @@ async function loadCandidateSupportTickets() {
   const box=$('candidateSupportTicketList'); if(!box||!client||!currentUser)return;
   box.replaceChildren(node('p','empty','Chargement de vos demandes…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/candidate-list-support-tickets',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await candidateApiFetch('candidate-list-support-tickets',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Assistance indisponible.'));return;}
   if(!result.tickets?.length){box.append(node('p','empty','Vous n’avez pas encore ouvert de ticket.'));return;}
@@ -788,7 +792,7 @@ async function loadCandidateSupportTickets() {
     if(['received','in_progress','waiting_candidate'].includes(ticket.status)){
       const form=node('form','');const reply=node('textarea','');reply.rows=2;reply.maxLength=5000;reply.placeholder='Votre réponse…';reply.required=true;
       const send=node('button','btn ghost','Répondre');send.type='submit';form.append(reply,send);
-      form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-reply-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({ticket_id:ticket.id,message:reply.value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Réponse non enregistrée.');status('supportTicketStatus','Réponse transmise.','ok');await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message,'error');send.disabled=false;}});
+      form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const r=await candidateApiFetch('candidate-reply-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({ticket_id:ticket.id,message:reply.value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Réponse non enregistrée.');status('supportTicketStatus','Réponse transmise.','ok');await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message,'error');send.disabled=false;}});
       card.append(form);
     }
     box.append(card);
@@ -798,7 +802,7 @@ async function loadCandidateSupportTickets() {
 $('supportTicketForm')?.addEventListener('submit',async(event)=>{
   event.preventDefault();if(!client){status('supportTicketStatus','Connexion indisponible.','error');return;}
   const button=$('supportSubmitButton');button.disabled=true;
-  try{const {data}=await client.auth.getSession();const response=await fetch('/.netlify/functions/submit-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({category:$('supportCategory').value,subject:$('supportSubject').value,description:$('supportDescription').value})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Demande non enregistrée.');status('supportTicketStatus',`Demande enregistrée : ${result.ticket.reference}.`,'ok');$('supportTicketForm').reset();await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message||'Demande non enregistrée.','error');}finally{button.disabled=false;}
+  try{const {data}=await client.auth.getSession();const response=await candidateApiFetch('submit-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({category:$('supportCategory').value,subject:$('supportSubject').value,description:$('supportDescription').value})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Demande non enregistrée.');status('supportTicketStatus',`Demande enregistrée : ${result.ticket.reference}.`,'ok');$('supportTicketForm').reset();await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message||'Demande non enregistrée.','error');}finally{button.disabled=false;}
 });
 $('refreshSupportTickets')?.addEventListener('click',loadCandidateSupportTickets);
 
