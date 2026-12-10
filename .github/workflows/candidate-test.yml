@@ -1,0 +1,43 @@
+name: Contrôles automatiques du portail TEST
+
+on:
+  push:
+    branches:
+      - feat/otp-preregistration-guard-test
+      - feat/candidate-payment-flow-supabase-test
+  pull_request:
+    branches:
+      - main
+      - feat/candidate-payment-flow-supabase-test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Build et tests sans déploiement
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build aperçu déconnecté et tests unitaires
+        run: npm run build
+      - name: Vérifier aussi la configuration navigateur TEST (si la clé publishable est configurée)
+        if: ${{ env.SUPABASE_TEST_PUBLISHABLE_KEY != '' }}
+        env:
+          SUPABASE_TEST_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+          SUPABASE_ENVIRONMENT: test
+          SUPABASE_PROJECT_REF: efwkgksgpcwjcjbzwtia
+          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/
+          PUBLIC_SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+        run: node scripts/generate-candidate-config.mjs
