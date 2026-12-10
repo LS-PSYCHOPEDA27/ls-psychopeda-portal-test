@@ -31,7 +31,48 @@ export async function handler(event) {
       }} else console.error('urgent engine campaign lookup unavailable:', await campaignResult.text());
     }
     try { const attribution=await supabaseRequest('prospect_attribution_events',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({phone:row.phone,source:validated.attribution.source,source_detail:validated.attribution.source_detail,utm_source:validated.attribution.utm_source,utm_medium:validated.attribution.utm_medium,utm_campaign:validated.attribution.utm_campaign,campaign_code:validated.attribution.campaign_code,captured_from:validated.attribution.captured_from,consent_contact:true})}); if(!attribution.ok)console.error('prospect attribution event not recorded:',await attribution.text()); } catch(error) { console.error('prospect attribution event unavailable:',error.message); }
-    const mail = await sendAdminNotification({ subject:'Nouvelle demande LS-PSYCHOPEDA — '+row.reference, text:['Nouvelle demande reçue sur la plateforme LS-PSYCHOPEDA.','Référence : '+row.reference,'Service : '+validated.service.label,'Nom : '+row.full_name,'E-mail : '+row.email,'Téléphone de contact : '+row.phone,'Concours / formation : '+(row.target_exam || row.pathway || 'Non précisé'),'Message : '+(row.details.message || 'Aucun message complémentaire'),'Montant indicatif : '+row.expected_amount+' F CFA'].join('\n') });
+    const emailTask = sendAdminNotification({
+      subject:'Nouvelle demande LS-PSYCHOPEDA — '+row.reference,
+      text:['Nouvelle demande reçue sur la plateforme LS-PSYCHOPEDA.','Référence : '+row.reference,'Service : '+validated.service.label,'Nom : '+row.full_name,'E-mail : '+row.email,'Téléphone de contact : '+row.phone,'Concours / formation : '+(row.target_exam || row.pathway || 'Non précisé'),'Message : '+(row.details.message || 'Aucun message complémentaire'),'Montant indicatif : '+row.expected_amount+' F CFA'].join('\\n')
+    });
+
+    const webhookUrl = process.env.WHATSAPP_WEBHOOK_URL;
+    const whatsappTask = webhookUrl
+      ? fetch(webhookUrl, {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json' },
+          signal:AbortSignal.timeout(5000),
+          body:JSON.stringify({
+            to:'2250708613175',
+            nom:row.full_name,
+            email:row.email,
+            concours:row.target_exam || row.pathway || 'Non précisé',
+            sujet:validated.service.label,
+            message:row.details.message || '',
+            date_soumission:new Date().toISOString()
+          })
+        }).then(async response => {
+          if (!response.ok) throw new Error('WHATSAPP_WEBHOOK_HTTP_' + response.status);
+          return { sent:true };
+        })
+      : Promise.resolve({ sent:false, reason:'WHATSAPP_WEBHOOK_URL_MISSING' });
+
+    const [mailResult, whatsappResult] = await Promise.allSettled([
+      emailTask,
+      whatsappTask
+    ]);
+
+    const mail = mailResult.status === 'fulfilled'
+      ? mailResult.value
+      : { sent:false, reason:'EMAIL_NOTIFICATION_FAILED' };
+
+    if (mailResult.status === 'rejected') {
+      console.error('EMAIL_NOTIFICATION_FAILED:', mailResult.reason?.message || 'UNKNOWN');
+    }
+    if (whatsappResult.status === 'rejected') {
+      console.warn('WHATSAPP_NOTIFICATION_FAILED:', whatsappResult.reason?.message || 'UNKNOWN');
+    }
+
     return json(201, { ok:true, reference:row.reference, service:validated.service.label, expected_amount:validated.service.amount, notification_sent:mail.sent, notification_reason:mail.reason || null, message:'Demande enregistrée. La Direction doit encore examiner votre dossier. Cette confirmation ne vaut ni inscription validée ni paiement reçu.' }, headers);
   } catch(error) { console.error('submit-service-request:', error.message); return json(503, { ok:false, error:'Enregistrement indisponible. Réessayez ou contactez la Direction.' }, headers); }
 }
