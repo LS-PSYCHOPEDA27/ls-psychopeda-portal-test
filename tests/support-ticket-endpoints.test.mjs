@@ -35,7 +35,7 @@ test('candidate ticket list is filtered to the authenticated user',async()=>{
 
 test('candidate cannot reply to a ticket owned by another account',async()=>{
  const mock=setup([
-  {match:'/auth/v1/user',body:{id:candidate}},
+  {match:'/auth/v1/user',body:{id:candidate,email:'awa@example.com',email_confirmed_at:'2026-12-09T09:00:00Z'}},
   {match:'/rest/v1/profiles?',body:[{id:candidate,email:'awa@example.com',role:'candidate'}]},
   {match:'/rest/v1/rpc/consume_payment_rate_limit',body:[{allowed:true,retry_after_seconds:0}]},
   {match:'/rest/v1/support_tickets?',body:[]}
