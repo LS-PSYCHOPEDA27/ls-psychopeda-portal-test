@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11151b">
+  <meta name="description" content="Administration sécurisée LS-PSYCHOPEDA.">
+  <title>Administration — LS-PSYCHOPEDA</title>
+  <link rel="stylesheet" href="./admin-dashboard.css">
+  <script src="./admin-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+  <script type="module" src="./admin-dashboard.js"></script>
+</head>
+<body>
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="Retour au portail LS-PSYCHOPEDA">
+        <span class="brand-mark">LS</span>
+        <span><strong>LS-PSYCHOPEDA</strong><small>ESPACE ADMINISTRATEUR</small></span>
+      </a>
+      <div class="topbar-actions">
+        <span id="connectionState" class="connection-state">Connexion non vérifiée</span>
+        <button id="refreshAll" class="button button-outline" type="button" disabled>Actualiser</button>
+        <button id="signOut" class="button button-quiet hidden" type="button">Déconnexion</button>
+      </div>
+    </header>
+
+    <section id="loginPanel" class="login-panel">
+      <div class="login-copy">
+        <p class="eyebrow">ACCÈS SÉCURISÉ</p>
+        <h1>Administration de la plateforme</h1>
+        <p>Connectez-vous avec votre adresse e-mail et votre mot de passe administrateur.</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <label for="adminEmail">Adresse e-mail</label>
+        <input id="adminEmail" type="email" autocomplete="username" required maxlength="254">
+        <label for="adminPassword">Mot de passe</label>
+        <input id="adminPassword" type="password" autocomplete="current-password" required minlength="8">
+        <button id="loginButton" class="button button-primary" type="submit">Se connecter</button>
+        <p id="loginMessage" class="inline-message" role="status"></p>
+      </form>
+    </section>
+
+    <section id="dashboard" class="hidden" aria-label="Tableau de bord administratif">
+      <div class="welcome-row">
+        <div>
+          <p class="eyebrow">SUPERVISION ET PILOTAGE</p>
+          <h1>Tableau de bord administratif</h1>
+          <p id="lastRefresh" class="muted">Chargement des données réelles…</p>
+        </div>
+        <div class="admin-identity"><span class="identity-dot"></span><span id="adminIdentity">Administrateur connecté</span></div>
+      </div>
+
+      <nav class="tabs" aria-label="Sections administratives">
+        <button class="tab active" data-tab="overview" type="button" aria-selected="true">Vue d'ensemble</button>
+        <button class="tab" data-tab="candidates" type="button" aria-selected="false">Candidats & accès</button>
+        <button class="tab" data-tab="payments" type="button" aria-selected="false">Paiements & droits</button>
+        <button class="tab" data-tab="work" type="button" aria-selected="false">Devoirs & assistance</button>
+      </nav>
+
+      <div id="globalState" class="state-banner" role="status">Chargement des données Supabase…</div>
+
+      <section id="panel-overview" class="tab-panel">
+        <div class="section-heading">
+          <div><h2>Indicateurs de pilotage</h2><p>Valeurs calculées à partir des enregistrements du projet TEST.</p></div>
+          <span class="data-source">Supabase TEST</span>
+        </div>
+        <div id="overviewKpis" class="kpi-grid" aria-live="polite"></div>
+        <div class="two-column">
+          <article class="surface">
+            <div class="surface-heading"><h3>Demandes de service</h3><span id="requestCount" class="count-pill">0</span></div>
+            <div id="overviewRequests" class="compact-list"><p class="empty-state">Chargement…</p></div>
+          </article>
+          <article class="surface">
+            <div class="surface-heading"><h3>Derniers paiements</h3><span id="paymentCount" class="count-pill">0</span></div>
+            <div id="overviewPayments" class="compact-list"><p class="empty-state">Chargement…</p></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="panel-candidates" class="tab-panel hidden">
+        <div class="section-heading">
+          <div><h2>Candidats et contrôle des accès</h2><p>Le niveau Gratuit / Partiel / Complet est calculé à partir des paiements de scolarité confirmés et des inscriptions approuvées.</p></div>
+          <span id="candidateCount" class="count-pill">0 candidat</span>
+        </div>
+        <div class="filters">
+          <label class="search-field"><span>Recherche</span><input id="candidateSearch" type="search" placeholder="Nom ou e-mail" autocomplete="off"></label>
+          <label><span>Concours</span><select id="candidateContestFilter"><option value="">Tous les concours</option></select></label>
+          <label><span>Compte</span><select id="candidateStatusFilter"><option value="">Tous les statuts</option><option value="active">Actif</option><option value="veille">En veille</option></select></label>
+          <label><span>Niveau d'accès</span><select id="candidateLevelFilter"><option value="">Tous les niveaux</option><option value="Gratuit">Gratuit</option><option value="Partiel">Partiel</option><option value="Complet">Complet</option><option value="En attente">En attente</option></select></label>
+        </div>
+        <div id="candidateList" class="record-list"><p class="empty-state">Chargement des candidats…</p></div>
+      </section>
+
+      <section id="panel-payments" class="tab-panel hidden">
+        <div class="section-heading">
+          <div><h2>Paiements et droits d'accès</h2><p>Seuls les paiements confirmés sont comptabilisés dans les recettes.</p></div>
+          <span id="paymentTotalCount" class="count-pill">0 paiement</span>
+        </div>
+        <div id="financeKpis" class="kpi-grid finance-kpis"></div>
+        <div class="two-column">
+          <article class="surface"><div class="surface-heading"><h3>Recettes par concours</h3></div><div id="revenueByContest" class="breakdown-list"></div></article>
+          <article class="surface"><div class="surface-heading"><h3>Recettes par formule</h3></div><div id="revenueByFormula" class="breakdown-list"></div></article>
+        </div>
+        <div class="section-heading compact-heading"><div><h3>Journal des paiements</h3><p>Validation ou rejet après vérification du justificatif.</p></div></div>
+        <div class="filters payment-filters">
+          <label class="search-field"><span>Recherche</span><input id="paymentSearch" type="search" placeholder="Nom, référence, service"></label>
+          <label><span>Statut</span><select id="paymentStatusFilter"><option value="">Tous</option><option value="pending">En attente</option><option value="confirmed">Confirmé</option><option value="rejected">Rejeté</option></select></label>
+        </div>
+        <div id="paymentList" class="record-list"><p class="empty-state">Chargement des paiements…</p></div>
+      </section>
+
+      <section id="panel-work" class="tab-panel hidden">
+        <div class="section-heading"><div><h2>Devoirs et assistance</h2><p>Corrections, retours pédagogiques, demandes de services et tickets candidats.</p></div></div>
+        <div id="workKpis" class="kpi-grid"></div>
+        <div class="work-section">
+          <div class="section-heading compact-heading"><div><h3>Copies à corriger et devoirs retournés</h3><p>Le retour pédagogique est enregistré dans Supabase.</p></div><button id="refreshHomework" class="button button-outline" type="button">Actualiser les devoirs</button></div>
+          <div id="homeworkList" class="record-list"><p class="empty-state">Chargement des devoirs…</p></div>
+        </div>
+        <div class="work-section">
+          <div class="section-heading compact-heading"><div><h3>Demandes de services des candidats</h3><p>Réception, prise en charge, livraison et clôture.</p></div><button id="refreshRequests" class="button button-outline" type="button">Actualiser les demandes</button></div>
+          <div id="serviceRequestList" class="record-list"><p class="empty-state">Chargement des demandes…</p></div>
+        </div>
+        <div class="work-section">
+          <div class="section-heading compact-heading"><div><h3>Tickets d'assistance</h3><p>Réponses et statuts de suivi des demandes d'assistance.</p></div><button id="refreshTickets" class="button button-outline" type="button">Actualiser les tickets</button></div>
+          <div id="ticketList" class="record-list"><p class="empty-state">Chargement des tickets…</p></div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="page-footer"><span>LS-PSYCHOPEDA · Réfléchir – Apprendre – Réussir</span><span>Console administrative sécurisée · Environnement de recette</span></footer>
+  </main>
+</body>
+</html>
