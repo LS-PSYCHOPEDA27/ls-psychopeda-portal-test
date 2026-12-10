@@ -11,7 +11,8 @@
     try{client=window.supabase.createClient(config.supabaseUrl,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:testAllowed?'lspsychopeda-exercise-auth-test-v2':'lspsychopeda-exercise-auth-production-v2'}});}catch{client=null;}
   }
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
-  const edgeUrl=path=>`${String(config.supabaseUrl||'').replace(/\\/$/,'')}/functions/v1/${path}`;
+  const supabaseBase=String(config.supabaseUrl||'').endsWith('/')?String(config.supabaseUrl).slice(0,-1):String(config.supabaseUrl||'');
+  const edgeUrl=path=>`${supabaseBase}/functions/v1/${path}`;
   async function edge(path,options={}) {
     if(!config.supabaseUrl||!config.publishableKey)throw new Error('Configuration du portail indisponible.');
     const headers=new Headers(options.headers||{});
