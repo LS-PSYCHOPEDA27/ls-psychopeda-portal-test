@@ -31,7 +31,7 @@ Cible de recette : dépôt `LS-PSYCHOPEDA27/ls-psychopeda-portal-test`, branche 
 - `tests/service-request.test.mjs`, `package.json`
 
 ## Tables Supabase TEST concernées
-- `profiles` : ajout de `email`, synchronisation initiale depuis `auth.users`, index unique insensible à la casse.
+- `profiles` : ajout de `email`, synchronisation initiale depuis `auth.users`, index unique insensible à la casse ; trigger qui exige un e-mail valide pour chaque nouveau profil et synchronise les changements d’e-mail Auth.
 - `candidate_service_requests` : e-mail exigé sur les nouvelles insertions/modifications du champ e-mail.
 - `diagnostic_requests` : e-mail ajouté et obligatoire sur les nouvelles demandes ; téléphone de contact rendu facultatif.
 - `support_tickets` : e-mail ajouté et obligatoire sur les nouvelles demandes.
@@ -40,7 +40,7 @@ Cible de recette : dépôt `LS-PSYCHOPEDA27/ls-psychopeda-portal-test`, branche 
 
 Les colonnes téléphone historiques ne sont pas supprimées afin de préserver les dossiers déjà enregistrés. Elles ne sont plus utilisées pour authentifier un candidat.
 
-## Edge Functions Supabase TEST déployées / déjà compatibles
+Deuxième migration appliquée au projet TEST : `require_profile_email_for_new_accounts` (voir `docs/migrations-applied-test/20261210_require_profile_email_for_new_accounts.sql`).\n\n## Edge Functions Supabase TEST déployées / déjà compatibles
 - `daily-exercise-list` v2 : accès protégé par e-mail vérifié et profil actif.
 - `daily-exercise-submit` v3, `daily-exercise-quota` v3, `daily-exercise-correction` v3 : vérification e-mail et contrôle du profil actif.
 - `submit-diagnostic` v4 : e-mail vérifié ; téléphone de contact facultatif.
