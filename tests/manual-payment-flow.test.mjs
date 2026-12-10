@@ -30,7 +30,7 @@ test('course documents are loaded through RLS and signed URLs', () => {
 
 test('candidate portal no longer queries absent generation tables or columns', () => {
   assert.doesNotMatch(js, /from\(['\"]candidate_pre_registrations['\"]\)|select\([^)]*candidate_code/);
-  assert.match(js, /activate-candidate-account/); assert.match(js, /auth\.signUp/); assert.match(js, /auth\.verifyOtp/); assert.match(js, /activate-candidate-account/);
+  assert.match(js, /request-candidate-otp/); assert.match(js, /auth\.verifyOtp/); assert.match(js, /activate-candidate-account/);
 });
 
 test('le tableau de bord admin est réellement affichable et charge sa file', () => {
@@ -75,7 +75,7 @@ test('création de compte protégée par préinscription et vérification OTP', 
   assert.match(html, /id="signupPassword"[^>]*disabled/);
   assert.match(html, /id="signupButton"[^>]*disabled/);
   assert.match(html, /id="otpPanel"/);
-  assert.match(js, /auth\.signUp/);
+  assert.match(js, /request-candidate-otp/);
   assert.match(js, /auth\.verifyOtp/);
   assert.match(js, /activate-candidate-account/);
   assert.match(js, /allowedProduction/);
