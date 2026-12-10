@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validatePublicServiceRequest } from '../netlify/shared/service-request-contract.mjs';
 
-const base = { service_type:'registration', full_name:'Awa Koffi', phone:'07 00 00 00 00', target_exam:'CAP Instituteur', consent_contact:true };
+const base = { service_type:'registration', full_name:'Awa Koffi', phone:'07 00 00 00 00', target_exam:'CAP Instituteur', email:'awa.koffi@example.com', consent_contact:true };
 
 test('demande publique inscription applique le tarif serveur', () => {
   const result = validatePublicServiceRequest(base);
@@ -12,7 +12,9 @@ test('demande publique inscription applique le tarif serveur', () => {
   assert.equal(result.row.payment_status, 'pending');
 });
 
-test('demande publique refuse numéro invalide, consentement absent et email mal formé', () => {
+test('demande publique exige un e-mail valide et refuse les coordonnées invalides', () => {
+  assert.equal(validatePublicServiceRequest({...base,email:''}).ok, false);
+  assert.equal(validatePublicServiceRequest({...base,email:'AWA@EXAMPLE.COM'}).row.email, 'awa@example.com');
   assert.equal(validatePublicServiceRequest({...base,phone:'000'}).ok, false);
   assert.equal(validatePublicServiceRequest({...base,consent_contact:false}).ok, false);
   assert.equal(validatePublicServiceRequest({...base,email:'pas-un-email'}).ok, false);
