@@ -238,6 +238,7 @@ function accessFor(profile) {
       payment.status === 'confirmed'
     ).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
     const due = Number(row.tuition_due || 0);
+    if (due <= 0) return { formation: row.formation, level: 'En attente', paid: tuitionPaid, due: due };
     let level = 'Gratuit';
     if (due > 0 && tuitionPaid >= due) level = 'Complet';
     else if (due > 0 && tuitionPaid >= Math.ceil(due / 2)) level = 'Partiel';
@@ -589,9 +590,11 @@ function renderServiceRequests() {
     const top = el('div', 'record-top');
     const title = el('div', 'record-title');
     add(title, el('strong', '', (request.reference || request.id) + ' · ' + (request.full_name || 'Candidat')));
-    add(title, el('small', '', (request.service_type || 'Service') + ' · ' + (request.target_exam || request.pathway || 'Concours non précisé') + ' · ' + date(request.created_at)));
+    add(title, el('small', '', (request.service_type || 'Service') + ' · ' + (request.target_exam || request.pathway || 'Concours non précisé') + ' · ' + (request.email || request.phone || 'Contact non renseigné') + ' · ' + date(request.created_at)));
     top.append(title, statusChip(request.request_status, 'request'));
     card.append(top);
+    const requestMessage = request.details && (request.details.message || request.details.description);
+    if (requestMessage) add(card, el('p', '', requestMessage));
     const meta = el('div', 'record-meta');
     add(meta, el('span', 'chip', 'Paiement : ' + (LABELS.payment[request.payment_status] || request.payment_status)));
     add(meta, el('span', 'chip', 'Montant : ' + money(request.expected_amount)));
