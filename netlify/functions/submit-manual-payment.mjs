@@ -11,7 +11,7 @@ export async function handler(event) {
   if (event.httpMethod !== 'POST') return json(405, { ok: false, error: 'Méthode non autorisée.' }, headers);
   if (Buffer.byteLength(event.body || '', 'utf8') > 6000) return json(413, { ok: false, error: 'Requête trop volumineuse.' }, headers);
   const bearer = String(event.headers?.authorization || event.headers?.Authorization || '');
-  if (!/^Bearer\\s+.+$/i.test(bearer)) return json(401, { ok:false, error:'Connexion candidat requise.' }, headers);
+  if (!/^Bearer\s+.+$/i.test(bearer)) return json(401, { ok:false, error:'Connexion candidat requise.' }, headers);
 
   let body;
   try { body = JSON.parse(event.body || '{}'); }
