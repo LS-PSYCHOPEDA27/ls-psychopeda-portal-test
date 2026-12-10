@@ -27,7 +27,7 @@
       service_type: $('publicServiceType').value,
       full_name: $('publicFullName').value,
       phone: $('publicPhone').value,
-      email: $('publicEmail').value,
+      email: $('publicEmail').value.trim().toLowerCase(),
       pathway: $('publicPathway').value,
       target_exam: $('publicTargetExam').value,
       diploma: $('publicDiploma').value,
@@ -42,11 +42,15 @@
       campaign_code: new URLSearchParams(location.search).get('campaign') || '',
       website: $('publicWebsite').value
     };
+    if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(payload.email)) { status.textContent = 'Une adresse e-mail valide est obligatoire.'; return; }
     button.disabled = true;
     button.textContent = 'Transmission…';
     try {
-      const response = await fetch('/.netlify/functions/submit-service-request', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      const config = window.LS_PSYCHOPEDA_CANDIDATE_CONFIG || {};
+      if (!config.supabaseUrl || !config.publishableKey) throw new Error('Le service de demande n’est pas configuré.');
+      const supabaseBase = config.supabaseUrl.endsWith('/') ? config.supabaseUrl.slice(0, -1) : config.supabaseUrl;
+      const response = await fetch(`${supabaseBase}/functions/v1/submit-service-request`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: config.publishableKey }, body: JSON.stringify(payload)
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || 'Envoi impossible.');

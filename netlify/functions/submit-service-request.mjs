@@ -19,13 +19,45 @@ export async function handler(event) {
   if (!validated.ok) return json(400, { ok: false, error: validated.error }, headers);
   try {
     const ip = event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || 'unknown';
-    const limit = await rateLimit('diagnostic', `${ip}|${validated.row.phone}`, 5, 3600);
+    const limit = await rateLimit('diagnostic', `${ip}|${validated.row.email}`, 5, 3600);
     if (!limit.allowed) return json(429, { ok: false, error: 'Trop de demandes depuis cet accès. Réessayez plus tard.' }, { ...headers, 'Retry-After': String(limit.retryAfter) });
     const row = { ...validated.row, reference: makeReference() };
     const inserted = await supabaseRequest('candidate_service_requests', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
     if (!inserted.ok) { console.error('submit-service-request insert:', await inserted.text()); throw new Error('SERVICE_REQUEST_INSERT_FAILED'); }
     const records = await inserted.json();
     if (!records[0]?.id) throw new Error('SERVICE_REQUEST_ID_MISSING');
+    const notificationBody = [
+      'Nouvelle demande LS-PSYCHOPEDA',
+      `Référence : ${row.reference}`,
+      `Service : ${validated.service.label}`,
+      `Nom : ${row.full_name}`,
+      `E-mail : ${row.email}`,
+      `Téléphone de contact : ${row.phone}`,
+      `Concours visé : ${row.target_exam || 'Non précisé'}`,
+      `Montant attendu : ${validated.service.amount} F CFA`,
+      `Message : ${row.details.message || 'Aucun'}`
+    ].join('\n');
+    const queued = await supabaseRequest('email_notification_outbox', {
+      method: 'POST', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        event_type: 'candidate_service_request',
+        source_table: 'candidate_service_requests',
+        source_id: records[0].id,
+        recipient_emails: ['ls-psychopeda.contact@gmail.com', 'agnimeladouaikpajb8@gmail.com'],
+        subject: `[LS-PSYCHOPEDA] ${validated.service.label} — ${row.reference}`,
+        body_text: notificationBody,
+        status: 'pending'
+      })
+    });
+    if (!queued.ok) throw new Error('EMAIL_NOTIFICATION_QUEUE_FAILED');
+    const base = process.env.SUPABASE_URL?.replace(/\/$/, '');
+    const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (base && key) {
+      const dispatch = await fetch(`${base}/functions/v1/dispatch-email-notifications`, {
+        method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}'
+      });
+      if (!dispatch.ok) console.warn('Notification mise en file pour nouvel essai.', dispatch.status);
+    }
     if (row.service_type === 'moteur_urgence') {
       const now = new Date().toISOString();
       const campaignResult = await supabaseRequest(`urgent_engine_campaigns?is_active=eq.true&starts_at=lte.${encodeURIComponent(now)}&ends_at=gt.${encodeURIComponent(now)}&select=id,capacity&order=created_at.desc&limit=1`);
