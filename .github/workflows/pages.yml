@@ -61,7 +61,7 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-          token: ${{ secrets.PAGES_TOKEN }}
+          token: ${{ github.token }}
 
       - name: Déployer le site
         id: deployment
