@@ -575,7 +575,7 @@ async function loadAdminInscriptions() {
   if (!client || !currentUser) return;
   const box=$('adminInscriptionList'); box.replaceChildren(node('p','empty','Chargement des inscriptions…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/admin-list-inscriptions',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/admin-list-inscriptions',{headers:{apikey:integration.publishableKey,Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({})); box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Accès administrateur refusé.'));return;}
   if(!result.inscriptions?.length){box.append(node('p','empty','Aucune inscription candidate enregistrée.'));return;}
@@ -599,7 +599,7 @@ async function loadAdminInscriptions() {
         if(nextStatus==='approved'&&(!Number.isSafeInteger(tuitionDue)||tuitionDue<=0||!Number.isSafeInteger(registrationFee)||registrationFee<0)){status('adminPaymentStatus','Fixez d’abord la scolarité due et les frais d’inscription pour cette formation.','error');return;}
         const note=window.prompt('Note administrative (facultative) :')||''; action.disabled=true;
         const {data:session}=await client.auth.getSession();
-        const r=await fetch('/.netlify/functions/admin-update-inscription',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({inscription_id:inscription.id,status:nextStatus,note,tuition_due:tuitionDue,registration_fee:registrationFee})});
+        const r=await fetch('https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/admin-update-inscription',{method:'POST',headers:{'Content-Type':'application/json',apikey:integration.publishableKey,Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({inscription_id:inscription.id,status:nextStatus,note,tuition_due:tuitionDue,registration_fee:registrationFee})});
         const out=await r.json().catch(()=>({}));
         if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Décision indisponible. Vérifiez la migration locale en TEST.','error');action.disabled=false;return;}
         status('adminPaymentStatus',nextStatus==='approved'?'Inscription approuvée avec frais de formation définis. Les droits restent soumis aux paiements confirmés.':'Inscription rejetée.','ok');await loadAdminInscriptions();
