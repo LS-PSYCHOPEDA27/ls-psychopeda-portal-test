@@ -54,7 +54,7 @@
       <form id="signupForm">
         <div><label for="signupName">Nom et prénoms</label><input id="signupName" type="text" maxlength="160" autocomplete="name" required disabled></div>
         <div><label for="signupEmail">Adresse e-mail</label><input id="signupEmail" type="email" maxlength="254" autocomplete="email" required disabled></div><div><label for="signupConcours">Concours visé</label><select id="signupConcours" required disabled><option value="">Sélectionner</option><option>CAFOP</option><option>INFAS – Infirmiers</option><option>INFAS – Sages-femmes</option><option>INFAS – Auxiliaires</option><option>INPHB</option><option>Concours directs</option><option>Concours professionnels</option><option>Autre</option></select></div>
-        <div><label for="signupPassword">Choisir un mot de passe (10 caractères minimum)</label><div class="password-row"><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required disabled><button class="btn ghost" type="button" data-toggle-password="signupPassword">Afficher</button></div></div>
+        <div><label for="signupPassword">Choisir un mot de passe (8 caractères minimum)</label><div class="password-row"><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required disabled><button class="btn ghost" type="button" data-toggle-password="signupPassword">Afficher</button></div></div>
         <div><label for="signupPassword2">Confirmer le mot de passe</label><div class="password-row"><input id="signupPassword2" type="password" autocomplete="new-password" minlength="8" required disabled><button class="btn ghost" type="button" data-toggle-password="signupPassword2">Afficher</button></div></div>
         <button class="btn secondary" id="signupButton" type="submit" disabled>Créer mon compte</button>
       </form>
@@ -130,7 +130,7 @@
       <h3>Assistance LS-PSYCHOPEDA</h3>
       <p class="muted small">Décrivez un problème lié au compte, à l’inscription, au paiement, aux cours, aux documents ou à un service. Vos demandes restent privées dans votre espace candidat.</p>
       <form id="supportTicketForm" class="item">
-        <label for="supportCategory">Catégorie</label><select id="supportCategory" required><option value="compte_otp">Compte / code SMS</option><option value="inscription">Inscription</option><option value="paiement">Paiement</option><option value="acces_cours">Accès aux cours</option><option value="document">Document</option><option value="service">Service complémentaire</option><option value="technique">Problème technique</option><option value="autre">Autre</option></select>
+        <label for="supportCategory">Catégorie</label><select id="supportCategory" required><option value="compte_otp">Compte / e-mail</option><option value="inscription">Inscription</option><option value="paiement">Paiement</option><option value="acces_cours">Accès aux cours</option><option value="document">Document</option><option value="service">Service complémentaire</option><option value="technique">Problème technique</option><option value="autre">Autre</option></select>
         <label for="supportSubject">Objet</label><input id="supportSubject" maxlength="180" minlength="4" required>
         <label for="supportDescription">Description</label><textarea id="supportDescription" rows="4" maxlength="5000" minlength="5" required></textarea>
         <button class="btn" id="supportSubmitButton" type="submit">Envoyer ma demande</button>
@@ -210,7 +210,7 @@
         <div id="adminAnnouncementsList" class="list"><p class="empty">Annonces non chargées.</p></div>
         <h3 style="margin-top:26px">Coffre-fort et accès Premium</h3><p class="muted small">Après confirmation du paiement, choisissez le document Premium à ouvrir pour ce candidat. Les droits sont inscrits dans la base et vérifiés par RLS.</p><button class="btn ghost" id="refreshAdminPremium" type="button">Actualiser les paiements Premium</button><div id="adminPremiumList" class="list"><p class="empty">Droits Premium non chargés.</p></div><p id="adminPaymentStatus" class="status" role="status"></p></div>
     <div id="tab-announcements" class="panel hidden"><h3>Annonces de la Direction</h3><div id="announcementList" class="list"><p class="empty">Chargement…</p></div></div>
-    <div class="panel" style="margin-top:16px"><h3>Assistance</h3><p class="muted small">Pour une correction de dossier, un changement de numéro ou une récupération de compte, contactez la Direction. Ne communiquez jamais votre mot de passe.</p><a class="btn secondary" href="https://wa.me/2250708613175" target="_blank" rel="noopener">Contacter la Direction sur WhatsApp</a></div>
+    <div class="panel" style="margin-top:16px"><h3>Assistance</h3><p class="muted small">Pour une correction de dossier ou une récupération de compte, contactez la Direction. Ne communiquez jamais votre mot de passe.</p><a class="btn secondary" href="https://wa.me/2250708613175" target="_blank" rel="noopener">Contacter la Direction sur WhatsApp</a></div>
   </section>
   <p class="foot">LS-PSYCHOPEDA 2027 · Réfléchir • Apprendre • Réussir</p>
 </div>
