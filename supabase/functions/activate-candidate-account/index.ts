@@ -24,7 +24,7 @@ Deno.serve(async(req:Request)=>{
   const user=await authUser(token);
   if(!user?.id||!UUID.test(user.id)||!user.email_confirmed_at||typeof user.email!=="string")return reply(403,{ok:false,error:"Vérifiez votre adresse e-mail avant d’activer le compte."},h);
   const email=user.email.trim().toLowerCase();
-  const pr=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,role&limit=1`);
+  const pr=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,role,concours,display_name,phone&limit=1`);
   if(!pr.ok)throw new Error("PROFILE_LOOKUP_FAILED");
   const profile=(await pr.json())[0];
   if(profile&&profile.role!=="candidate")return reply(403,{ok:false,error:"Ce compte ne possède pas le rôle candidat."},h);
@@ -32,15 +32,24 @@ Deno.serve(async(req:Request)=>{
   const rr=await db(`candidate_service_requests?service_type=eq.registration&email=eq.${encodeURIComponent(email)}&request_status=in.(received,in_review,completed)&select=id,full_name,phone,pathway,target_exam,created_at&order=created_at.desc&limit=1`);
   if(!rr.ok)throw new Error("PREREGISTRATION_LOOKUP_FAILED");
   const pre=(await rr.json())[0];
-  if(!pre)return reply(403,{ok:false,error:"Aucune demande d’inscription préalable ne correspond à cette adresse e-mail. Déposez d’abord votre demande ou contactez la Direction."},h);
-  if(!profile){
-   const ins=await db("profiles",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({id:user.id,email,role:"candidate",display_name:pre.full_name,phone:pre.phone??null,access_mode:"active"})});
-   if(!ins.ok)throw new Error("PROFILE_CREATE_FAILED");
-  }else if(!profile.email){
-   const updated=await db(`profiles?id=eq.${encodeURIComponent(user.id)}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({email})});
-   if(!updated.ok)throw new Error("PROFILE_EMAIL_UPDATE_FAILED");
-  }
+  if(!pre)return reply(403,{ok:false,error:"Aucune demande d’inscription préalable ne correspond à cette adresse e-mail. Déposez d’abord le formulaire public d’inscription avec cette même adresse ou contactez la Direction."},h);
+  // La même valeur de formation est utilisée dans le profil et dans l'inscription
+  // afin d'éviter un écart entre le parcours déclaré et les règles RLS des cours.
   const formation=String(pre.target_exam||pre.pathway||"Formation à confirmer").trim().slice(0,160);
+  if(!profile){
+   const ins=await db("profiles",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({id:user.id,email,role:"candidate",display_name:pre.full_name,phone:pre.phone??null,concours:formation,access_mode:"active"})});
+   if(!ins.ok)throw new Error("PROFILE_CREATE_FAILED");
+  }else{
+   const patch:Record<string,unknown>={};
+   if(!profile.email)patch.email=email;
+   if((!profile.concours||!String(profile.concours).trim())&&formation!=="Formation à confirmer")patch.concours=formation;
+   if((!profile.display_name||!String(profile.display_name).trim())&&pre.full_name)patch.display_name=pre.full_name;
+   if((!profile.phone||!String(profile.phone).trim())&&pre.phone)patch.phone=pre.phone;
+   if(Object.keys(patch).length){
+    const updated=await db(`profiles?id=eq.${encodeURIComponent(user.id)}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(patch)});
+    if(!updated.ok)throw new Error("PROFILE_UPDATE_FAILED");
+   }
+  }
   const ir=await db(`inscriptions?user_id=eq.${encodeURIComponent(user.id)}&formation=eq.${encodeURIComponent(formation)}&select=id,status&limit=1`);
   if(!ir.ok)throw new Error("INSCRIPTION_LOOKUP_FAILED");
   let inscription=(await ir.json())[0];
