@@ -59,7 +59,7 @@ test('Auscultation exige une session candidat et rattache le téléphone au prof
   env(); let inserted;
   const mock=mockFetch([
     {match:'/auth/v1/user',body:{id:candidateId,email:'awa@example.test',email_confirmed_at:'2026-12-09T08:00:00Z',phone:'+2250700000000'}},
-    {match:'/rest/v1/profiles?',body:[{id:candidateId,phone:'+2250700000000',role:'candidate'}]},
+    {match:'/rest/v1/profiles?',body:[{id:candidateId,email:'other@example.test',phone:'+2250700000000',role:'candidate'}]},
     {match:'/rest/v1/rpc/consume_payment_rate_limit',body:[{allowed:true,hits:1,retry_after_seconds:0}]},
     {match:'/rest/v1/diagnostic_requests',body:({options})=>{inserted=JSON.parse(options.body);return [{id:requestId,...inserted}];}},
     {match:'/rest/v1/prospect_attribution_events',body:[]},
@@ -74,10 +74,10 @@ test('Auscultation exige une session candidat et rattache le téléphone au prof
   } finally { mock.restore(); }
 });
 
-test('Auscultation refuse un téléphone différent du profil connecté', async()=>{
+test('Auscultation refuse une adresse e-mail différente du profil connecté', async()=>{
   env();
   const mock=mockFetch([
-    {match:'/auth/v1/user',body:{id:candidateId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}},
+    {match:'/auth/v1/user',body:{id:candidateId,email:'awa@example.test',email_confirmed_at:'2026-12-09T08:00:00Z',phone:'+2250700000000'}},
     {match:'/rest/v1/profiles?',body:[{id:candidateId,phone:'+2250700000000',role:'candidate'}]}
   ]);
   try {
