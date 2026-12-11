@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validatePublicServiceRequest } from '../netlify/shared/service-request-contract.mjs';
 
-const base = { service_type:'registration', full_name:'Awa Koffi', phone:'07 00 00 00 00', target_exam:'CAP Instituteur', consent_contact:true };
+const base = { service_type:'registration', full_name:'Awa Koffi', phone:'07 00 00 00 00', email:'awa@example.test', target_exam:'CAP Instituteur', consent_contact:true };
 
 test('demande publique inscription applique le tarif serveur', () => {
   const result = validatePublicServiceRequest(base);

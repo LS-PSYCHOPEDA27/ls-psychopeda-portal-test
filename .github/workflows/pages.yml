@@ -1,27 +1,27 @@
-name: Publier la vitrine sur GitHub Pages
+name: Vérification du portail TEST — sans déploiement
+# La recette complète doit réussir avant toute homologation.
 
 on:
   push:
     branches:
       - main
-      - fix/github-pages-workflow
+      - fix/automation-candidat-email-recette
   pull_request:
     branches:
       - main
+      - feat/email-only-auth-20261210
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: github-pages-${{ github.ref }}
+  group: ls-psychopeda-test-check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Vérifier et construire le site
+    name: Vérifier et construire le portail TEST
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le dépôt
@@ -32,37 +32,30 @@ jobs:
         with:
           node-version: 22
 
-      - name: Vérifier et construire
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Vérifier la configuration TEST
         env:
-          SUPABASE_ENVIRONMENT: production
-          SUPABASE_PROJECT_REF: gsjuduwnqnrpaxrekiwc
-          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io
-          PUBLIC_SUPABASE_URL: https://gsjuduwnqnrpaxrekiwc.supabase.co
-          PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Yyu8zaFF3o_UIkm7hGzPJg_QYoz6zMg
-          ALLOW_PRODUCTION_PUBLIC_CLIENT: "true"
-          CONFIRM_PRODUCTION_PUBLIC_CLIENT: I_CONFIRM_REAL_CANDIDATES_USE_PRODUCTION
+          SUPABASE_ENVIRONMENT: test
+          SUPABASE_PROJECT_REF: efwkgksgpcwjcjbzwtia
+          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/
+          PUBLIC_SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY || 'sb_publishable_ci_build_only' }}
         run: npm run build
 
-      - name: Préparer l’artefact GitHub Pages
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
+      - name: Vérifier la fonction Edge d’activation
+        run: deno check supabase/functions/activate-candidate-account/index.ts
+
+      - name: Vérifier la fonction Edge de notification
+        run: deno check supabase/functions/dispatch-email-notifications/index.ts
 
   deploy:
-    name: Publier sur GitHub Pages
-    if: github.ref == 'refs/heads/main'
-    needs: build
+    name: Déploiement désactivé pendant la recette
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Configurer GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-          token: ${{ github.token }}
-
-      - name: Déployer le site
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Déploiement suspendu
+        run: echo "Aucun déploiement autorisé pendant la recette TEST."

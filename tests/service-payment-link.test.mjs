@@ -15,7 +15,7 @@ const paymentBody={service_code:'plan_cadenas',amount:1000,method:'manual',refer
 test('paiement PLAN-CADENAS est lié à une demande du même téléphone candidat',async()=>{
   setup();let inserted;
   const mock=mockFetch((url,options)=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'candidate@example.test',email_confirmed_at:'2026-12-09T08:00:00Z',phone:'+2250700000000'}};
     if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,role:'candidate',phone:'+2250700000000'}]};
     if(url.includes('/rest/v1/payments?'))return{body:[]};
     if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[{id:requestId,service_type:'plan_cadenas',phone:'+2250700000000',expected_amount:1000,payment_status:'pending'}]};
@@ -27,7 +27,7 @@ test('paiement PLAN-CADENAS est lié à une demande du même téléphone candida
 
 test('paiement service refuse une demande appartenant à un autre numéro',async()=>{
   setup();const mock=mockFetch(url=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'candidate@example.test',email_confirmed_at:'2026-12-09T08:00:00Z',phone:'+2250700000000'}};
     if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,role:'candidate',phone:'+2250700000000'}]};
     if(url.includes('/rest/v1/payments?'))return{body:[]};
     if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[]};
@@ -37,7 +37,7 @@ test('paiement service refuse une demande appartenant à un autre numéro',async
 
 test('candidat reçoit son historique de demandes et son numéro doit être vérifié',async()=>{
   setup();const mock=mockFetch(url=>{
-    if(url.includes('/auth/v1/user'))return{body:{id:userId,phone:'+2250700000000',phone_confirmed_at:'2026-12-09T08:00:00Z'}};
+    if(url.includes('/auth/v1/user'))return{body:{id:userId,email:'candidate@example.test',email_confirmed_at:'2026-12-09T08:00:00Z',phone:'+2250700000000'}};
     if(url.includes('/rest/v1/profiles?'))return{body:[{id:userId,phone:'+2250700000000',role:'candidate'}]};
     if(url.includes('/rest/v1/candidate_service_requests?'))return{body:[{id:requestId,service_type:'plan_cadenas',expected_amount:1000,payment_status:'pending'}]};
   });

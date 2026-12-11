@@ -33,7 +33,7 @@
   <section class="hero">
     <p class="eyebrow">PORTAIL PERSONNEL</p>
     <h1>Espace candidat</h1>
-    <p>Consultez votre dossier, vos paiements et les informations validées par la Direction. Dans cette copie de test, la création de compte est suspendue jusqu’au raccordement du contrôle de dossier validé. La connexion reste disponible pour les comptes test déjà provisionnés.</p>
+    <p>Consultez votre dossier et vos paiements. Avant de créer votre compte, transmettez le formulaire public d’inscription depuis la <a href="./index.html#demande-inscription">vitrine LS-PSYCHOPEDA</a> en utilisant exactement la même adresse e-mail. Après vérification de l’e-mail, votre profil et votre dossier sont rattachés ; la Direction conserve la validation finale de l’inscription et des paiements.</p>
   </section>
 
   <section id="authPanel" class="grid">
@@ -50,7 +50,7 @@
     </article>
     <article class="panel">
       <h2>Créer mon compte candidat</h2>
-      <p class="muted small">Aucun frais d’inscription n’est demandé ici. Votre dossier de 2 000 F CFA doit déjà être validé par la Direction.</p>
+      <p class="muted small">Aucun paiement n’est demandé sur cet écran. Envoyez d’abord le formulaire public d’inscription avec la même adresse e-mail. La création du compte ne vaut ni validation du dossier ni confirmation d’un paiement.</p>
       <form id="signupForm">
         <div><label for="signupName">Nom et prénoms</label><input id="signupName" type="text" maxlength="160" autocomplete="name" required></div>
         <div><label for="signupEmail">Adresse e-mail</label><input id="signupEmail" type="email" maxlength="254" autocomplete="email" required></div>
@@ -60,7 +60,7 @@
       </form>
       <div id="otpPanel" class="warning hidden">
         <p>Un code de vérification a été envoyé à <strong id="otpEmail"></strong>.</p>
-        <form id="otpForm"><label for="signupOtp">Code reçu par e-mail</label><input id="signupOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><button class="btn secondary" id="otpVerifyButton" type="submit">Vérifier mon adresse e-mail</button></form>
+        <form id="otpForm"><label for="signupOtp">Code reçu par e-mail</label><input id="signupOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><div class="actions"><button class="btn secondary" id="otpVerifyButton" type="submit">Vérifier mon adresse e-mail</button><button class="btn ghost" id="otpResendButton" type="button">Renvoyer le code</button></div></form>
       </div>
       <p id="signupStatus" class="status" role="status"></p>
       <div class="warning">Après vérification de votre adresse e-mail, votre dossier reste soumis à la validation administrative. Aucun cours ni accès payant n’est débloqué avant approbation et vérification des paiements.</div>

@@ -308,14 +308,42 @@ $('signupForm').addEventListener('submit', async (event) => {
 });
 
 async function activateCandidateAccount(accessToken) {
-  const {data,error}=await client.functions.invoke('activate-candidate-account',{body:{}});
-  if(error || !data?.ok) throw new Error(data?.error || error?.message || 'Activation non terminée.');
+  if (!accessToken) throw new Error('Session de vérification absente. Recommencez la vérification e-mail.');
+  const {data,error}=await client.functions.invoke('activate-candidate-account',{
+    body:{},
+    headers:{Authorization:`Bearer ${accessToken}`}
+  });
+  if(error || !data?.ok) {
+    let detail=data?.error || '';
+    if(error?.context && typeof error.context.clone==='function') {
+      try {
+        const payload=await error.context.clone().json();
+        detail=payload?.error || detail;
+      } catch { /* conserver le message de repli */ }
+    }
+    throw new Error(detail || error?.message || 'Activation non terminée.');
+  }
   $('otpPanel').classList.add('hidden');
   $('signupEmail').value=''; $('signupName').value=''; $('signupOtp').value='';
   const {data:userData}=await client.auth.getUser();
   if(userData?.user) await loadDashboard(userData.user);
   status('signupStatus',data.message || 'Adresse e-mail vérifiée. Votre compte est créé.','ok');
 }
+
+$('otpResendButton')?.addEventListener('click',async()=>{
+  if(!client || !pendingSignupEmail) return;
+  const button=$('otpResendButton');
+  button.disabled=true;
+  try {
+    const {error}=await client.auth.resend({type:'signup',email:pendingSignupEmail});
+    if(error) throw error;
+    status('signupStatus','Un nouveau code de vérification a été demandé. Consultez votre boîte de réception et vos courriers indésirables.','ok');
+  } catch {
+    status('signupStatus','Le renvoi du code a échoué. Patientez un instant ou contactez la Direction.','error');
+  } finally {
+    button.disabled=false;
+  }
+});
 
 $('otpForm').addEventListener('submit',async(event)=>{
   event.preventDefault();
@@ -329,7 +357,11 @@ $('otpForm').addEventListener('submit',async(event)=>{
     await activateCandidateAccount(data.session.access_token);
     pendingSignupEmail='';
   } catch(error){
-    status('signupStatus','Code incorrect, expiré ou activation indisponible. Vérifiez votre boîte e-mail et réessayez.','error');
+    const detail=String(error?.message || '');
+    const message=/demande d’inscription préalable/i.test(detail)
+      ? 'Votre adresse e-mail ne correspond à aucune demande préalable. Envoyez d’abord le formulaire d’inscription depuis la vitrine avec cette même adresse, puis recommencez.'
+      : 'Code incorrect, expiré ou activation indisponible. Vérifiez votre boîte e-mail et réessayez.';
+    status('signupStatus',message,'error');
   } finally{button.disabled=false;}
 });
 

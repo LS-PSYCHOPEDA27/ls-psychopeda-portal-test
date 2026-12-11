@@ -18,6 +18,6 @@ test('admin video list is protected by admin role',async()=>{
 });
 
 test('candidate video catalogue uses the candidate JWT so RLS controls entitlements',async()=>{
- let request;const mock=setup([{match:'/auth/v1/user',body:{id:candidate}},{match:'/rest/v1/profiles?',body:[{id:candidate,role:'candidate'}]},{match:'/rest/v1/video_library?',body:({url,options})=>{request={url,headers:options.headers};return[];}}]);
+ let request;const mock=setup([{match:'/auth/v1/user',body:{id:candidate,email:'candidate@example.test',email_confirmed_at:'2026-12-09T08:00:00Z'}},{match:'/rest/v1/profiles?',body:[{id:candidate,role:'candidate'}]},{match:'/rest/v1/video_library?',body:({url,options})=>{request={url,headers:options.headers};return[];}}]);
  try{const r=await candidateList(event('GET'));assert.equal(r.statusCode,200);assert.match(request.headers.Authorization,/Bearer token/);assert.equal(request.headers.apikey,'sb_publishable_test');}finally{mock.restore();}
 });
