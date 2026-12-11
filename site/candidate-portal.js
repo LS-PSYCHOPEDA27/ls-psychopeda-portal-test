@@ -30,6 +30,24 @@ if ((allowedTest || allowedProduction)
 }
 
 const $ = (id) => document.getElementById(id);
+function edgeFetch(name,init={}) {
+  if(!integration?.supabaseUrl||!integration?.publishableKey) return Promise.reject(new Error('Configuration Supabase indisponible.'));
+  const routes={
+    'candidate-list-payment-adjustments':'candidate-portal-api?action=candidate-list-payment-adjustments',
+    'candidate-request-payment-adjustment':'candidate-portal-api?action=candidate-request-payment-adjustment',
+    'candidate-list-homework':'candidate-portal-api?action=candidate-list-homework',
+    'candidate-submit-homework':'candidate-portal-api?action=candidate-submit-homework',
+    'candidate-list-videos':'candidate-portal-api?action=candidate-list-videos',
+    'candidate-list-support-tickets':'candidate-portal-api?action=candidate-list-support-tickets',
+    'candidate-reply-support-ticket':'candidate-portal-api?action=candidate-reply-support-ticket',
+    'submit-support-ticket':'candidate-portal-api?action=submit-support-ticket'
+  };
+  const target=routes[name]||name;
+  const headers=new Headers(init.headers||{});
+  headers.set('apikey',integration.publishableKey);
+  return fetch(`${integration.supabaseUrl.replace(/\/$/,'')}/functions/v1/${target}`,{...init,headers});
+}
+
 let currentUser = null;
 let diagnosticRequestId = null;
 let candidateServiceRequests = [];
@@ -101,7 +119,7 @@ async function loadDashboard(user) {
   }
 
   $('welcomeTitle').textContent = `Bienvenue, ${profile.display_name || 'candidat'}`;
-  $('welcomeSub').textContent = profile.phone ? `Téléphone du compte : ${profile.phone}` : 'Compte candidat connecté.';
+  $('welcomeSub').textContent = user.email ? `Adresse e-mail : ${user.email}` : 'Compte candidat connecté.';
   $('candidateCode').textContent = 'À attribuer par la Direction';
   $('candidateCourse').textContent = profile.concours || 'À confirmer par la Direction';
   $('adminTabButton').classList.toggle('hidden', profile.role !== 'admin');
@@ -246,101 +264,90 @@ async function refreshSession() {
   if (data?.user) await loadDashboard(data.user);
 }
 
-let pendingSignupPhone = '';
-let pendingSignupPassword = '';
-if (client) {
-  ['signupName','signupPhone','signupPassword','signupPassword2','signupButton'].forEach(id => { const el=$(id); if (el) el.disabled=false; });
-  $('signupButton').textContent = 'Créer mon compte et recevoir le code SMS';
-} else {
-  status('signupStatus','Inscription désactivée en mode aperçu. Aucun projet Supabase n’est connecté.', 'error');
+function authErrorMessage(error) {
+  const message=String(error?.message||'').toLowerCase();
+  if(message.includes('already registered')||message.includes('already been registered')||message.includes('user already exists')) return 'Cette adresse e-mail possède déjà un compte. Connectez-vous ou utilisez « Mot de passe oublié ».';
+  if(message.includes('password')&&(message.includes('least')||message.includes('short')||message.includes('weak'))) return 'Le mot de passe est trop court ou trop simple. Choisissez au moins 8 caractères.';
+  if(message.includes('invalid login credentials')||message.includes('invalid_credentials')) return 'Adresse e-mail ou mot de passe incorrect.';
+  if(message.includes('email not confirmed')||message.includes('email_not_confirmed')) return 'Votre adresse e-mail n’est pas encore confirmée. Ouvrez le message de confirmation ou demandez un nouvel envoi.';
+  if(message.includes('rate limit')||message.includes('too many')) return 'Trop de tentatives. Patientez quelques minutes avant de recommencer.';
+  if(message.includes('invalid email')) return 'L’adresse e-mail saisie n’est pas valide.';
+  return 'Une erreur est survenue. Vérifiez les informations saisies puis réessayez.';
 }
-$('signupForm').addEventListener('submit', async (event) => {
-  event.preventDefault(); status('signupStatus');
-  if (!client) { status('signupStatus','Service de création de compte indisponible en mode aperçu.','error'); return; }
-  const name=$('signupName').value.trim();
-  const phone=normalizePhone($('signupPhone').value);
-  const password=$('signupPassword').value;
-  const confirm=$('signupPassword2').value;
-  if(name.length<2 || !isValidIvoryCoastPhone(phone) || password.length<10 || password!==confirm) {
-    status('signupStatus','Vérifiez votre nom, votre numéro ivoirien et vos deux mots de passe (10 caractères minimum).','error'); return;
+const emailRedirectUrl=()=>window.location.origin+window.location.pathname;
+let pendingConfirmationEmail='';
+if(client){
+  ['signupName','signupEmail','signupConcours','signupPassword','signupPassword2','signupButton'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
+}else{
+  status('signupStatus','Connexion Supabase TEST non configurée. Le formulaire reste désactivé.', 'error');
+}
+document.querySelectorAll('[data-toggle-password]').forEach(button=>button.addEventListener('click',()=>{
+  const field=$(button.dataset.togglePassword);if(!field)return;
+  const visible=field.type==='password';field.type=visible?'text':'password';button.textContent=visible?'Masquer':'Afficher';
+  button.setAttribute('aria-label',visible?'Masquer le mot de passe':'Afficher le mot de passe');
+}));
+$('signupForm').addEventListener('submit',async event=>{
+  event.preventDefault();status('signupStatus');
+  if(!client){status('signupStatus','Service de création de compte indisponible.','error');return;}
+  const name=$('signupName').value.trim(),email=$('signupEmail').value.trim().toLowerCase(),concours=$('signupConcours').value;
+  const password=$('signupPassword').value,confirm=$('signupPassword2').value;
+  if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||!concours||password.length<8||password!==confirm){
+    status('signupStatus','Vérifiez le nom, l’adresse e-mail, le concours et les deux mots de passe (8 caractères minimum et identiques).','error');return;
   }
-  const button=$('signupButton'); button.disabled=true;
-  try {
-    let data;
-    const created=await client.auth.signUp({phone,password,options:{data:{display_name:name}}});
-    if(created.error){
-      if(/already registered|already been registered|user already exists/i.test(created.error.message||'')){
-        const otp=await client.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});
-        if(otp.error)throw otp.error;
-        pendingSignupPassword=password;
-        data=otp.data;
-      }else throw created.error;
-    }else data=created.data;
-    pendingSignupPhone=phone;
-    $('otpPanel').classList.remove('hidden');
-    $('otpPhone').textContent=phone;
-    $('signupPassword').value=''; $('signupPassword2').value='';
-    status('signupStatus',data?.session?'Compte créé. Vérification du numéro…':'Un code SMS a été demandé. Saisissez-le pour vérifier votre numéro.','ok');
-    if(data?.session?.access_token) await activateCandidateAccount(data.session.access_token);
-  } catch(error) {
-    status('signupStatus',error.message?.includes('inscription préalable') || error.message?.includes('préalable') ? 'Aucune demande d’inscription préalable ne correspond à ce numéro. Envoyez d’abord le formulaire public ou contactez la Direction.' : 'Création impossible. Vérifiez que vous avez déjà transmis une demande d’inscription et que le numéro correspond.','error');
-  } finally { button.disabled=false; }
-});
-
-async function activateCandidateAccount(accessToken) {
-  const response=await fetch('/.netlify/functions/activate-candidate-account',{method:'POST',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:'{}'});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok || !result.ok) throw new Error(result.error || 'Activation non terminée.');
-  $('otpPanel').classList.add('hidden');
-  $('signupPhone').value=''; $('signupName').value=''; $('signupOtp').value='';
-  const {data}=await client.auth.getUser();
-  if(data?.user) await loadDashboard(data.user);
-  status('signupStatus',result.message,'ok');
-}
-
-$('otpForm').addEventListener('submit',async(event)=>{
-  event.preventDefault();
-  if(!client || !pendingSignupPhone) return;
-  const token=$('signupOtp').value.trim();
-  if(!/^\d{6}$/.test(token)){status('signupStatus','Saisissez le code SMS à 6 chiffres.','error');return;}
-  const button=$('otpVerifyButton');button.disabled=true;
-  try {
-    const {data,error}=await client.auth.verifyOtp({phone:pendingSignupPhone,token,type:'sms'});
-    if(error || !data?.session?.access_token) throw error || new Error('Vérification non confirmée.');
-    await activateCandidateAccount(data.session.access_token);
-    if(pendingSignupPassword){const passwordUpdate=await client.auth.updateUser({password:pendingSignupPassword});if(passwordUpdate.error)throw passwordUpdate.error;pendingSignupPassword='';}
-    pendingSignupPhone='';
-  } catch(error){status('signupStatus',error.message?.includes('vérifié')?'Le numéro doit être vérifié avant activation.':'Code incorrect, expiré ou activation indisponible. Demandez un nouveau code ou contactez la Direction.','error');}
+  const button=$('signupButton');button.disabled=true;
+  try{
+    const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:emailRedirectUrl(),data:{full_name:name,display_name:name,concours}}});
+    if(error)throw error;
+    pendingConfirmationEmail=email;
+    $('signupPassword').value='';$('signupPassword2').value='';
+    if(data.session?.user){$('resendConfirmationButton').classList.add('hidden');status('signupStatus','Compte créé et connecté. Votre dossier reste soumis à la validation de la Direction.','ok');await loadDashboard(data.session.user);}
+    else{$('resendConfirmationButton').classList.remove('hidden');status('signupStatus','Compte créé. Consultez votre boîte e-mail et cliquez sur le lien de confirmation pour activer votre adresse. Vérifiez également les courriers indésirables.','ok');}
+  }catch(error){status('signupStatus',authErrorMessage(error),'error');}
   finally{button.disabled=false;}
 });
-
-$('loginForm').addEventListener('submit', async (event) => {
-  event.preventDefault(); status('loginStatus');
-  if (!client) { status('loginStatus','Service de connexion indisponible.', 'error'); return; }
-  const phone = normalizePhone($('loginPhone').value);
-  if (!isValidIvoryCoastPhone(phone)) { status('loginStatus','Saisissez un numéro au format +225 suivi de 10 chiffres.', 'error'); return; }
-  const button = $('loginButton'); button.disabled = true;
-  try {
-    const { data, error } = await client.auth.signInWithPassword({ phone, password: $('loginPassword').value });
-    if (error || !data?.user) throw error || new Error('Connexion refusée');
-    $('loginPassword').value = '';
-    await loadDashboard(data.user);
-  } catch (error) {
-    status('loginStatus','Connexion impossible. Vérifiez vos identifiants ou contactez la Direction si votre compte n’est pas encore activé.','error');
-  } finally { button.disabled = false; }
+$('resendConfirmationButton').addEventListener('click',async()=>{
+  if(!client||!pendingConfirmationEmail){status('signupStatus','Créez d’abord votre compte pour demander un nouvel e-mail.','error');return;}
+  const button=$('resendConfirmationButton');button.disabled=true;
+  try{const {error}=await client.auth.resend({type:'signup',email:pendingConfirmationEmail,options:{emailRedirectTo:emailRedirectUrl()}});if(error)throw error;status('signupStatus','Un nouvel e-mail de confirmation vient d’être demandé. Vérifiez votre boîte de réception et vos courriers indésirables.','ok');}
+  catch(error){status('signupStatus',authErrorMessage(error),'error');}
+  finally{button.disabled=false;}
 });
-
-$('logoutButton').addEventListener('click', async () => {
-  const { error } = await client.auth.signOut();
-  if (error) { status('dashboardStatus','La déconnexion n’a pas abouti.','error'); return; }
-  currentUser = null; showDashboard(false); status('loginStatus','Vous êtes déconnecté.','ok');
+$('loginForm').addEventListener('submit',async event=>{
+  event.preventDefault();status('loginStatus');
+  if(!client){status('loginStatus','Service de connexion indisponible.','error');return;}
+  const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;
+  const button=$('loginButton');button.disabled=true;
+  try{const {data,error}=await client.auth.signInWithPassword({email,password});if(error||!data?.user)throw error||new Error('Connexion refusée');$('loginPassword').value='';await loadDashboard(data.user);}
+  catch(error){status('loginStatus',authErrorMessage(error),'error');}
+  finally{button.disabled=false;}
 });
-
+$('forgotPasswordButton').addEventListener('click',async()=>{
+  if(!client){status('forgotPasswordStatus','Service de récupération indisponible.','error');return;}
+  const email=$('loginEmail').value.trim().toLowerCase();
+  if(!/^\S+@\S+\.\S+$/.test(email)){status('forgotPasswordStatus','Saisissez d’abord votre adresse e-mail dans le champ de connexion.','error');return;}
+  const button=$('forgotPasswordButton');button.disabled=true;
+  try{const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:emailRedirectUrl()});if(error)throw error;status('forgotPasswordStatus','Si un compte correspond à cette adresse, un lien de réinitialisation sera envoyé. Vérifiez aussi vos courriers indésirables.','ok');}
+  catch(error){status('forgotPasswordStatus',authErrorMessage(error),'error');}
+  finally{button.disabled=false;}
+});
+$('passwordRecoveryForm').addEventListener('submit',async event=>{
+  event.preventDefault();status('passwordRecoveryStatus');
+  const password=$('newPassword').value,confirm=$('newPasswordConfirm').value;
+  if(password.length<8||password!==confirm){status('passwordRecoveryStatus','Les deux mots de passe doivent être identiques et contenir au moins 8 caractères.','error');return;}
+  const button=$('passwordRecoverySubmit');button.disabled=true;
+  try{const {error}=await client.auth.updateUser({password});if(error)throw error;$('newPassword').value='';$('newPasswordConfirm').value='';$('passwordRecoveryPanel').classList.add('hidden');history.replaceState({},document.title,window.location.pathname);status('loginStatus','Votre mot de passe a été modifié. Vous pouvez vous connecter.','ok');}
+  catch(error){status('passwordRecoveryStatus',authErrorMessage(error),'error');}
+  finally{button.disabled=false;}
+});
+$('logoutButton').addEventListener('click',async()=>{
+  const {error}=await client.auth.signOut();if(error){status('dashboardStatus','La déconnexion n’a pas abouti.','error');return;}
+  currentUser=null;showDashboard(false);status('loginStatus','Vous êtes déconnecté.','ok');
+});
 async function loadCandidateServiceRequests() {
   const select=$('manualServiceRequest');select.replaceChildren(new Option('Chargement…',''));
   candidateServiceRequests=[];
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/candidate-list-service-requests',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await edgeFetch('candidate-list-service-requests',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok){select.replaceChildren(new Option('Demandes indisponibles',''));return;}
   candidateServiceRequests=result.requests||[];
@@ -425,7 +432,7 @@ $('diagnosticRequestForm').addEventListener('submit', async (event) => {
   if (!accessToken) { status('diagnosticRequestStatus','Session expirée. Reconnectez-vous.','error'); return; }
   const button = $('diagnosticRequestButton'); button.disabled = true;
   try {
-    const response = await fetch('/.netlify/functions/submit-diagnostic', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${accessToken}`}, body:JSON.stringify({ full_name:$('diagnosticFullName').value, diploma:$('diagnosticDiploma').value, phone:$('diagnosticPhone').value, target_exam:$('diagnosticTargetExam').value, priority:$('diagnosticPriority').value, details:$('diagnosticDetails').value, lead_source:$('diagnosticLeadSource')?.value||'SITE_WEB', utm_source:new URLSearchParams(location.search).get('utm_source')||'', utm_medium:new URLSearchParams(location.search).get('utm_medium')||'', utm_campaign:new URLSearchParams(location.search).get('utm_campaign')||'', campaign_code:new URLSearchParams(location.search).get('campaign')||'' }) });
+    const response = await edgeFetch('submit-diagnostic', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${accessToken}`}, body:JSON.stringify({ full_name:$('diagnosticFullName').value, diploma:$('diagnosticDiploma').value, phone:$('diagnosticPhone').value, target_exam:$('diagnosticTargetExam').value, priority:$('diagnosticPriority').value, details:$('diagnosticDetails').value, lead_source:$('diagnosticLeadSource')?.value||'SITE_WEB', utm_source:new URLSearchParams(location.search).get('utm_source')||'', utm_medium:new URLSearchParams(location.search).get('utm_medium')||'', utm_campaign:new URLSearchParams(location.search).get('utm_campaign')||'', campaign_code:new URLSearchParams(location.search).get('campaign')||'' }) });
     const result = await response.json().catch(()=>({}));
     if (!response.ok || !result.ok) throw new Error(result.error || 'Demande non enregistrée.');
     diagnosticRequestId = result.diagnostic_request_id;
@@ -465,7 +472,7 @@ $('manualPaymentForm').addEventListener('submit', async (event) => {
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     const accessToken = sessionData?.session?.access_token;
     if (sessionError || !accessToken) throw new Error('Votre session a expiré. Reconnectez-vous puis transmettez à nouveau votre justificatif.');
-    const response = await fetch('/.netlify/functions/submit-manual-payment', {
+    const response = await edgeFetch('submit-manual-payment', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ service_code: manualService.value, amount: manualService.value === 'scolarite' ? Number($('manualAmount').value) : undefined, method: $('manualMethod').value, reference: $('manualReference').value.trim(), proof_path: uploadedPath, ...(manualService.value === 'auscultation' ? { diagnostic_request_id: diagnosticRequestId } : {}), ...(serviceRequestTypes[manualService.value] ? { service_request_id: serviceRequestId } : {}), ...(['inscription','scolarite'].includes(manualService.value) ? { inscription_id: selectedInscriptionId } : {}) })
     });
@@ -485,7 +492,7 @@ async function loadAdminPayments() {
   if (!client || !currentUser) return;
   const box = $('adminPaymentList'); box.replaceChildren(node('p','empty','Chargement des paiements en attente…'));
   const { data } = await client.auth.getSession();
-  const response = await fetch('/.netlify/functions/admin-list-payments', { headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
+  const response = await edgeFetch('admin-list-payments', { headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
   const result = await response.json().catch(() => ({}));
   box.replaceChildren();
   if (!response.ok || !result.ok) { box.append(node('p','empty',result.error || 'Accès administrateur refusé.')); return; }
@@ -516,7 +523,7 @@ async function loadAdminPayments() {
         if (decision === 'rejected' && !reason) return;
         b.disabled = true;
         const { data: session } = await client.auth.getSession();
-        const r = await fetch('/.netlify/functions/admin-verify-payment', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token || ''}`}, body:JSON.stringify({payment_id:payment.id,decision,reason}) });
+        const r = await edgeFetch('admin-verify-payment', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token || ''}`}, body:JSON.stringify({payment_id:payment.id,decision,reason}) });
         const out = await r.json().catch(()=>({}));
         if (!r.ok || !out.ok) { status('adminPaymentStatus',out.error || 'Décision non enregistrée.','error'); b.disabled=false; return; }
         status('adminPaymentStatus',decision === 'confirmed' ? 'Paiement confirmé. Les droits sont recalculés par la base.' : 'Paiement rejeté.','ok');
@@ -530,7 +537,7 @@ async function loadAdminServiceRequests() {
   if (!client || !currentUser) return;
   const box = $('adminServiceRequestList'); box.replaceChildren(node('p','empty','Chargement des demandes…'));
   const { data } = await client.auth.getSession();
-  const response = await fetch('/.netlify/functions/admin-list-service-requests', { headers:{ Authorization:`Bearer ${data.session?.access_token || ''}` } });
+  const response = await edgeFetch('admin-list-service-requests', { headers:{ Authorization:`Bearer ${data.session?.access_token || ''}` } });
   const result = await response.json().catch(()=>({}));
   box.replaceChildren();
   if (!response.ok || !result.ok) { box.append(node('p','empty',result.error || 'Accès administrateur refusé.')); return; }
@@ -555,7 +562,7 @@ async function loadAdminServiceRequests() {
           let deliverableNote='';
           if(nextStatus==='completed'){deliverableNote=window.prompt('Décrivez le livrable effectivement remis au candidat (minimum 5 caractères) :')||'';if(deliverableNote.trim().length<5){action.disabled=false;return;}}
           const {data:session}=await client.auth.getSession();
-          const r=await fetch('/.netlify/functions/admin-update-service-request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:request.id,request_status:nextStatus,deliverable_note:deliverableNote})});
+          const r=await edgeFetch('admin-update-service-request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:request.id,request_status:nextStatus,deliverable_note:deliverableNote})});
           const out=await r.json().catch(()=>({}));
           if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Mise à jour indisponible. Vérifiez que la migration locale a été appliquée en TEST.','error');action.disabled=false;return;}
           status('adminPaymentStatus',nextStatus==='completed'?'Demande clôturée après enregistrement du livrable remis.':'Statut de la demande mis à jour.','ok'); await loadAdminServiceRequests();
@@ -567,15 +574,15 @@ async function loadAdminServiceRequests() {
   }
 }
 async function loadAdminDiagnosticRequests(){
-  if(!client||!currentUser)return;const box=$('adminDiagnosticRequests');box.replaceChildren(node('p','empty','Chargement des demandes…'));const {data}=await client.auth.getSession();const response=await fetch('/.netlify/functions/admin-list-diagnostic-requests',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const result=await response.json().catch(()=>({}));box.replaceChildren();if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'File d’Auscultation indisponible.'));return;}if(!result.requests?.length){box.append(node('p','empty','Aucune demande d’Auscultation.'));return;}
-  for(const request of result.requests){const card=node('article','item');card.append(node('strong','',`${request.full_name} — ${request.reference}`));card.append(node('p','small muted',`${request.target_exam} · ${request.diploma} · ${request.phone}`));card.append(node('p','small muted',`Priorité : ${request.priority} · Paiement : ${request.payment_status} · Demande : ${request.request_status} · ${formatCfa(request.service_amount)}`));if(request.details)card.append(node('p','',request.details));if(request.payment_rejection_reason)card.append(node('p','small muted',`Rejet paiement : ${request.payment_rejection_reason}`));if(request.admin_note)card.append(node('p','small muted',`Note admin : ${request.admin_note}`));const statusSelect=document.createElement('select');for(const [value,label] of [['received','Reçue'],['in_review','En traitement'],['completed','Terminée'],['cancelled','Annulée']])statusSelect.append(new Option(label,value));statusSelect.value=request.request_status;const note=document.createElement('textarea');note.rows=2;note.maxLength=1000;note.placeholder='Note administrative / suivi';note.value=request.admin_note||'';const save=node('button','btn ghost','Enregistrer le suivi');save.type='button';save.addEventListener('click',async()=>{save.disabled=true;let deliverableNote='';if(statusSelect.value==='completed'){deliverableNote=window.prompt('Décrivez le livrable Auscultation effectivement remis au candidat :')||'';if(deliverableNote.trim().length<5){save.disabled=false;return;}}const {data:session}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-update-diagnostic-request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({diagnostic_request_id:request.id,request_status:statusSelect.value,admin_note:note.value,deliverable_note:deliverableNote})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Mise à jour impossible.','error');save.disabled=false;return;}status('adminPaymentStatus',statusSelect.value==='completed'?'Auscultation clôturée après remise du livrable.':'Suivi d’Auscultation mis à jour.','ok');await loadAdminDiagnosticRequests();});card.append(statusSelect,note,save);box.append(card);}
+  if(!client||!currentUser)return;const box=$('adminDiagnosticRequests');box.replaceChildren(node('p','empty','Chargement des demandes…'));const {data}=await client.auth.getSession();const response=await edgeFetch('admin-list-diagnostic-requests',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const result=await response.json().catch(()=>({}));box.replaceChildren();if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'File d’Auscultation indisponible.'));return;}if(!result.requests?.length){box.append(node('p','empty','Aucune demande d’Auscultation.'));return;}
+  for(const request of result.requests){const card=node('article','item');card.append(node('strong','',`${request.full_name} — ${request.reference}`));card.append(node('p','small muted',`${request.target_exam} · ${request.diploma} · ${request.phone}`));card.append(node('p','small muted',`Priorité : ${request.priority} · Paiement : ${request.payment_status} · Demande : ${request.request_status} · ${formatCfa(request.service_amount)}`));if(request.details)card.append(node('p','',request.details));if(request.payment_rejection_reason)card.append(node('p','small muted',`Rejet paiement : ${request.payment_rejection_reason}`));if(request.admin_note)card.append(node('p','small muted',`Note admin : ${request.admin_note}`));const statusSelect=document.createElement('select');for(const [value,label] of [['received','Reçue'],['in_review','En traitement'],['completed','Terminée'],['cancelled','Annulée']])statusSelect.append(new Option(label,value));statusSelect.value=request.request_status;const note=document.createElement('textarea');note.rows=2;note.maxLength=1000;note.placeholder='Note administrative / suivi';note.value=request.admin_note||'';const save=node('button','btn ghost','Enregistrer le suivi');save.type='button';save.addEventListener('click',async()=>{save.disabled=true;let deliverableNote='';if(statusSelect.value==='completed'){deliverableNote=window.prompt('Décrivez le livrable Auscultation effectivement remis au candidat :')||'';if(deliverableNote.trim().length<5){save.disabled=false;return;}}const {data:session}=await client.auth.getSession();const r=await edgeFetch('admin-update-diagnostic-request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({diagnostic_request_id:request.id,request_status:statusSelect.value,admin_note:note.value,deliverable_note:deliverableNote})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Mise à jour impossible.','error');save.disabled=false;return;}status('adminPaymentStatus',statusSelect.value==='completed'?'Auscultation clôturée après remise du livrable.':'Suivi d’Auscultation mis à jour.','ok');await loadAdminDiagnosticRequests();});card.append(statusSelect,note,save);box.append(card);}
 }
 
 async function loadAdminInscriptions() {
   if (!client || !currentUser) return;
   const box=$('adminInscriptionList'); box.replaceChildren(node('p','empty','Chargement des inscriptions…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/admin-list-inscriptions',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await edgeFetch('admin-list-inscriptions',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({})); box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Accès administrateur refusé.'));return;}
   if(!result.inscriptions?.length){box.append(node('p','empty','Aucune inscription candidate enregistrée.'));return;}
@@ -599,7 +606,7 @@ async function loadAdminInscriptions() {
         if(nextStatus==='approved'&&(!Number.isSafeInteger(tuitionDue)||tuitionDue<=0||!Number.isSafeInteger(registrationFee)||registrationFee<0)){status('adminPaymentStatus','Fixez d’abord la scolarité due et les frais d’inscription pour cette formation.','error');return;}
         const note=window.prompt('Note administrative (facultative) :')||''; action.disabled=true;
         const {data:session}=await client.auth.getSession();
-        const r=await fetch('/.netlify/functions/admin-update-inscription',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({inscription_id:inscription.id,status:nextStatus,note,tuition_due:tuitionDue,registration_fee:registrationFee})});
+        const r=await edgeFetch('admin-update-inscription',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({inscription_id:inscription.id,status:nextStatus,note,tuition_due:tuitionDue,registration_fee:registrationFee})});
         const out=await r.json().catch(()=>({}));
         if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Décision indisponible. Vérifiez la migration locale en TEST.','error');action.disabled=false;return;}
         status('adminPaymentStatus',nextStatus==='approved'?'Inscription approuvée avec frais de formation définis. Les droits restent soumis aux paiements confirmés.':'Inscription rejetée.','ok');await loadAdminInscriptions();
@@ -637,15 +644,15 @@ async function loadAdminDailyExercises() {
   if(!client||!currentUser)return;
   const box=$('adminExerciseList');box.replaceChildren(node('p','empty','Chargement des exercices…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/admin-list-daily-exercises',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await edgeFetch('admin-list-daily-exercises',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Module des exercices indisponible.'));return;}
   if(!result.exercises?.length){box.append(node('p','empty','Aucun QCM enregistré.'));return;}
-  for(const exercise of result.exercises){const card=node('article','item');card.append(node('strong','',`${exercise.subject.toUpperCase()} — ${exercise.title}`));card.append(node('p','small muted',`${exercise.exercise_date} · ${exercise.is_published?'Publié':'Brouillon à valider'}`));card.append(node('p','',exercise.question));card.append(node('p','small muted',`Bonne réponse : ${['A','B','C','D'][exercise.answer_index]} — ${exercise.options[exercise.answer_index]}`));card.append(node('p','small muted',exercise.explanation));const editExercise=node('button','btn ghost','Modifier le QCM');editExercise.type='button';editExercise.addEventListener('click',()=>{editingExerciseId=exercise.id;$('exerciseDate').value=exercise.exercise_date;$('exerciseSubject').value=exercise.subject;$('exerciseTitle').value=exercise.title;$('exerciseQuestion').value=exercise.question;exercise.options.forEach((value,index)=>$(`exerciseOption${index}`).value=value);$('exerciseAnswerIndex').value=String(exercise.answer_index);$('exerciseExplanation').value=exercise.explanation;$('exercisePublish').checked=exercise.is_published;$('exerciseSaveButton').textContent='Mettre à jour le QCM';$('adminExerciseForm').scrollIntoView({behavior:'smooth',block:'center'});});card.append(editExercise);const toggle=node('button',exercise.is_published?'btn ghost':'btn',exercise.is_published?'Dépublier':'Publier après vérification');toggle.type='button';toggle.addEventListener('click',async()=>{toggle.disabled=true;try{const {data}=await client.auth.getSession();const response=await fetch('/.netlify/functions/admin-upsert-daily-exercise',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({id:exercise.id,exercise_date:exercise.exercise_date,subject:exercise.subject,title:exercise.title,question:exercise.question,options:exercise.options,answer_index:exercise.answer_index,explanation:exercise.explanation,position:exercise.position,is_published:!exercise.is_published})});const updated=await response.json().catch(()=>({}));if(!response.ok||!updated.ok)throw new Error(updated.error||'Publication impossible.');status('adminPaymentStatus',exercise.is_published?'QCM dépublié.':'QCM publié après validation.','ok');await loadAdminDailyExercises();}catch(error){status('adminPaymentStatus',error.message||'Publication impossible.','error');toggle.disabled=false;}});card.append(toggle);box.append(card);}
+  for(const exercise of result.exercises){const card=node('article','item');card.append(node('strong','',`${exercise.subject.toUpperCase()} — ${exercise.title}`));card.append(node('p','small muted',`${exercise.exercise_date} · ${exercise.is_published?'Publié':'Brouillon à valider'}`));card.append(node('p','',exercise.question));card.append(node('p','small muted',`Bonne réponse : ${['A','B','C','D'][exercise.answer_index]} — ${exercise.options[exercise.answer_index]}`));card.append(node('p','small muted',exercise.explanation));const editExercise=node('button','btn ghost','Modifier le QCM');editExercise.type='button';editExercise.addEventListener('click',()=>{editingExerciseId=exercise.id;$('exerciseDate').value=exercise.exercise_date;$('exerciseSubject').value=exercise.subject;$('exerciseTitle').value=exercise.title;$('exerciseQuestion').value=exercise.question;exercise.options.forEach((value,index)=>$(`exerciseOption${index}`).value=value);$('exerciseAnswerIndex').value=String(exercise.answer_index);$('exerciseExplanation').value=exercise.explanation;$('exercisePublish').checked=exercise.is_published;$('exerciseSaveButton').textContent='Mettre à jour le QCM';$('adminExerciseForm').scrollIntoView({behavior:'smooth',block:'center'});});card.append(editExercise);const toggle=node('button',exercise.is_published?'btn ghost':'btn',exercise.is_published?'Dépublier':'Publier après vérification');toggle.type='button';toggle.addEventListener('click',async()=>{toggle.disabled=true;try{const {data}=await client.auth.getSession();const response=await edgeFetch('admin-upsert-daily-exercise',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({id:exercise.id,exercise_date:exercise.exercise_date,subject:exercise.subject,title:exercise.title,question:exercise.question,options:exercise.options,answer_index:exercise.answer_index,explanation:exercise.explanation,position:exercise.position,is_published:!exercise.is_published})});const updated=await response.json().catch(()=>({}));if(!response.ok||!updated.ok)throw new Error(updated.error||'Publication impossible.');status('adminPaymentStatus',exercise.is_published?'QCM dépublié.':'QCM publié après validation.','ok');await loadAdminDailyExercises();}catch(error){status('adminPaymentStatus',error.message||'Publication impossible.','error');toggle.disabled=false;}});card.append(toggle);box.append(card);}
 }
 $('adminExerciseForm').addEventListener('submit',async(event)=>{
   event.preventDefault();const button=$('exerciseSaveButton');button.disabled=true;
-  try{const {data}=await client.auth.getSession();const subject=$('exerciseSubject').value;const date=$('exerciseDate').value;const id=editingExerciseId||`${date.replaceAll('-','')}-${subject}-${Date.now().toString(36)}`;const response=await fetch('/.netlify/functions/admin-upsert-daily-exercise',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({id,exercise_date:date,subject,title:$('exerciseTitle').value,question:$('exerciseQuestion').value,options:[0,1,2,3].map(i=>$(`exerciseOption${i}`).value),answer_index:Number($('exerciseAnswerIndex').value),explanation:$('exerciseExplanation').value,is_published:$('exercisePublish').checked})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'QCM non enregistré.');status('adminPaymentStatus',$('exercisePublish').checked?'QCM publié.':'QCM enregistré en brouillon.','ok');$('adminExerciseForm').reset();editingExerciseId=null;$('exerciseSaveButton').textContent='Enregistrer le QCM';$('exerciseDate').value=new Date().toISOString().slice(0,10);await loadAdminDailyExercises();}catch(error){status('adminPaymentStatus',error.message||'QCM non enregistré.','error');}finally{button.disabled=false;}
+  try{const {data}=await client.auth.getSession();const subject=$('exerciseSubject').value;const date=$('exerciseDate').value;const id=editingExerciseId||`${date.replaceAll('-','')}-${subject}-${Date.now().toString(36)}`;const response=await edgeFetch('admin-upsert-daily-exercise',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({id,exercise_date:date,subject,title:$('exerciseTitle').value,question:$('exerciseQuestion').value,options:[0,1,2,3].map(i=>$(`exerciseOption${i}`).value),answer_index:Number($('exerciseAnswerIndex').value),explanation:$('exerciseExplanation').value,is_published:$('exercisePublish').checked})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'QCM non enregistré.');status('adminPaymentStatus',$('exercisePublish').checked?'QCM publié.':'QCM enregistré en brouillon.','ok');$('adminExerciseForm').reset();editingExerciseId=null;$('exerciseSaveButton').textContent='Enregistrer le QCM';$('exerciseDate').value=new Date().toISOString().slice(0,10);await loadAdminDailyExercises();}catch(error){status('adminPaymentStatus',error.message||'QCM non enregistré.','error');}finally{button.disabled=false;}
 });
 $('refreshAdminExercises').addEventListener('click',loadAdminDailyExercises);
 $('exerciseDate').value=new Date().toISOString().slice(0,10);
@@ -654,7 +661,7 @@ async function loadAdminCourses() {
   if(!client||!currentUser)return;
   const box=$('adminCourseList');box.replaceChildren(node('p','empty','Chargement des cours et leçons…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/admin-list-courses',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await edgeFetch('admin-list-courses',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Module de cours indisponible.'));return;}
   const select=$('lessonCourse');select.replaceChildren(new Option('Sélectionner un cours',''));const documentCourse=$('documentCourse');documentCourse.replaceChildren(new Option('Document général',''));
@@ -664,11 +671,11 @@ async function loadAdminCourses() {
 }
 $('adminCourseForm').addEventListener('submit',async(event)=>{
   event.preventDefault();const button=$('courseSaveButton');button.disabled=true;
-  try{const {data}=await client.auth.getSession();const response=await fetch('/.netlify/functions/admin-upsert-course',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({course_id:editingCourseId,subject:$('courseSubject').value,formation:$('courseFormation').value,title:$('courseTitle').value,description:$('courseDescription').value,access_level:$('courseAccessLevel').value,is_published:$('coursePublish').checked})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Cours non enregistré.');status('adminPaymentStatus','Cours enregistré.','ok');$('adminCourseForm').reset();editingCourseId=null;$('courseSaveButton').textContent='Enregistrer le cours';await loadAdminCourses();}catch(error){status('adminPaymentStatus',error.message||'Cours non enregistré.','error');}finally{button.disabled=false;}
+  try{const {data}=await client.auth.getSession();const response=await edgeFetch('admin-upsert-course',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({course_id:editingCourseId,subject:$('courseSubject').value,formation:$('courseFormation').value,title:$('courseTitle').value,description:$('courseDescription').value,access_level:$('courseAccessLevel').value,is_published:$('coursePublish').checked})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Cours non enregistré.');status('adminPaymentStatus','Cours enregistré.','ok');$('adminCourseForm').reset();editingCourseId=null;$('courseSaveButton').textContent='Enregistrer le cours';await loadAdminCourses();}catch(error){status('adminPaymentStatus',error.message||'Cours non enregistré.','error');}finally{button.disabled=false;}
 });
 $('adminLessonForm').addEventListener('submit',async(event)=>{
   event.preventDefault();const button=$('lessonSaveButton');button.disabled=true;
-  try{const {data}=await client.auth.getSession();const response=await fetch('/.netlify/functions/admin-upsert-lesson',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({lesson_id:editingLessonId,course_id:$('lessonCourse').value,title:$('lessonTitle').value,body_md:$('lessonBody').value,position:Number($('lessonPosition').value),access_level:$('lessonAccessLevel').value,is_published:$('lessonPublish').checked})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Leçon non enregistrée.');status('adminPaymentStatus','Leçon enregistrée.','ok');$('adminLessonForm').reset();editingLessonId=null;$('lessonSaveButton').textContent='Enregistrer la leçon';await loadAdminCourses();}catch(error){status('adminPaymentStatus',error.message||'Leçon non enregistrée.','error');}finally{button.disabled=false;}
+  try{const {data}=await client.auth.getSession();const response=await edgeFetch('admin-upsert-lesson',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({lesson_id:editingLessonId,course_id:$('lessonCourse').value,title:$('lessonTitle').value,body_md:$('lessonBody').value,position:Number($('lessonPosition').value),access_level:$('lessonAccessLevel').value,is_published:$('lessonPublish').checked})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Leçon non enregistrée.');status('adminPaymentStatus','Leçon enregistrée.','ok');$('adminLessonForm').reset();editingLessonId=null;$('lessonSaveButton').textContent='Enregistrer la leçon';await loadAdminCourses();}catch(error){status('adminPaymentStatus',error.message||'Leçon non enregistrée.','error');}finally{button.disabled=false;}
 });
 $('refreshAdminCourses').addEventListener('click',loadAdminCourses);
 
@@ -676,7 +683,7 @@ async function loadAdminAnnouncements() {
   if(!client||!currentUser)return;
   const box=$('adminAnnouncementsList');box.replaceChildren(node('p','empty','Chargement des annonces…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/admin-list-announcements',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await edgeFetch('admin-list-announcements',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Gestion des annonces indisponible.'));return;}
   if(!result.announcements?.length){box.append(node('p','empty','Aucune annonce enregistrée.'));return;}
@@ -686,7 +693,7 @@ $('adminAnnouncementForm').addEventListener('submit',async(event)=>{
   event.preventDefault();const button=$('announcementSaveButton');button.disabled=true;
   try{
     const {data}=await client.auth.getSession();
-    const response=await fetch('/.netlify/functions/admin-upsert-announcement',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({title:$('announcementTitle').value,body:$('announcementBody').value,audience:$('announcementAudience').value,is_published:$('announcementPublish').checked})});
+    const response=await edgeFetch('admin-upsert-announcement',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({title:$('announcementTitle').value,body:$('announcementBody').value,audience:$('announcementAudience').value,is_published:$('announcementPublish').checked})});
     const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Annonce non enregistrée.');
     status('adminPaymentStatus','Annonce enregistrée.','ok');$('adminAnnouncementForm').reset();await loadAdminAnnouncements();await loadCandidateAnnouncements();
   }catch(error){status('adminPaymentStatus',error.message||'Annonce non enregistrée.','error');}
@@ -697,7 +704,7 @@ async function loadAdminPremiumOptions() {
   if(!client||!currentUser)return;
   const box=$('adminPremiumList');box.replaceChildren(node('p','empty','Chargement des paiements Premium…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/admin-list-premium-options',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await edgeFetch('admin-list-premium-options',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Droits Premium indisponibles.'));return;}
   const documents=result.documents||[];
@@ -715,7 +722,7 @@ async function loadAdminPremiumOptions() {
     grant.addEventListener('click',async()=>{
       if(!select.value)return;grant.disabled=true;
       const {data:session}=await client.auth.getSession();
-      const r=await fetch('/.netlify/functions/admin-grant-premium-access',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({payment_id:payment.id,document_id:select.value})});
+      const r=await edgeFetch('admin-grant-premium-access',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({payment_id:payment.id,document_id:select.value})});
       const out=await r.json().catch(()=>({}));
       if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Attribution Premium non enregistrée.','error');grant.disabled=false;return;}
       status('adminPaymentStatus','Accès Premium accordé. Le document apparaîtra dans l’espace candidat après actualisation.','ok');await loadAdminPremiumOptions();
@@ -732,29 +739,29 @@ $('refreshAdminPremium').addEventListener('click',loadAdminPremiumOptions);
 
 
 
-async function loadCandidatePaymentAdjustments(){const box=$('candidateAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Historique indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} · ${req.payments?.reference||'Paiement'}`));card.append(node('p','small muted',`${req.status} · ${safeDate(req.created_at)}`));card.append(node('p','small',req.reason));if(req.decision_note)card.append(node('p','small muted',req.decision_note));box.append(card);}}
-$('paymentAdjustmentForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('adjustmentSubmitButton');button.disabled=true;try{const {data}=await client.auth.getSession();const amount=$('adjustmentAmount').value;const r=await fetch('/.netlify/functions/candidate-request-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({payment_id:$('adjustmentPayment').value,adjustment_type:$('adjustmentType').value,amount:amount?Number(amount):null,reason:$('adjustmentReason').value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Demande non transmise.');status('adjustmentStatus',out.message,'ok');$('adjustmentReason').value='';$('adjustmentAmount').value='';await loadCandidatePaymentAdjustments();}catch(error){status('adjustmentStatus',error.message,'error');}finally{button.disabled=false;}});
+async function loadCandidatePaymentAdjustments(){const box=$('candidateAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes…'));const {data}=await client.auth.getSession();const r=await edgeFetch('candidate-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Historique indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} · ${req.payments?.reference||'Paiement'}`));card.append(node('p','small muted',`${req.status} · ${safeDate(req.created_at)}`));card.append(node('p','small',req.reason));if(req.decision_note)card.append(node('p','small muted',req.decision_note));box.append(card);}}
+$('paymentAdjustmentForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('adjustmentSubmitButton');button.disabled=true;try{const {data}=await client.auth.getSession();const amount=$('adjustmentAmount').value;const r=await edgeFetch('candidate-request-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({payment_id:$('adjustmentPayment').value,adjustment_type:$('adjustmentType').value,amount:amount?Number(amount):null,reason:$('adjustmentReason').value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Demande non transmise.');status('adjustmentStatus',out.message,'ok');$('adjustmentReason').value='';$('adjustmentAmount').value='';await loadCandidatePaymentAdjustments();}catch(error){status('adjustmentStatus',error.message,'error');}finally{button.disabled=false;}});
 
-async function loadAdminAdjustments(){const box=$('adminAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes de réexamen…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'File indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} — ${req.payments?.reference||req.payment_id}`));card.append(node('p','small muted',`${req.payments?.amount||'—'} F CFA · ${req.status} · candidat ${req.requested_by||'—'}`));card.append(node('p','small',req.reason));if(req.status==='pending'||req.status==='approved'){const decisions=req.status==='pending'?[['approved','Approuver la demande'],['rejected','Rejeter la demande']]:[['processed','Consigner le traitement manuel']];for(const [decision,label] of decisions){const btn=node('button','btn ghost',label);btn.type='button';btn.addEventListener('click',async()=>{let note=window.prompt(decision==='processed'?'Décrivez le traitement manuel réellement effectué :':'Motif ou note administrative :')||'';let ref='';if(decision==='processed')ref=window.prompt('Référence du traitement manuel / reçu :')||'';if(decision==='processed'&&(note.trim().length<5||ref.trim().length<3))return;btn.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch('/.netlify/functions/admin-update-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:req.id,status:decision,note,resolution_reference:ref})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Décision non enregistrée.');status('adminPaymentStatus',result.message,'ok');await loadAdminAdjustments();}catch(error){status('adminPaymentStatus',error.message,'error');btn.disabled=false;}});card.append(btn);}}box.append(card);}}
+async function loadAdminAdjustments(){const box=$('adminAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes de réexamen…'));const {data}=await client.auth.getSession();const r=await edgeFetch('admin-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'File indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} — ${req.payments?.reference||req.payment_id}`));card.append(node('p','small muted',`${req.payments?.amount||'—'} F CFA · ${req.status} · candidat ${req.requested_by||'—'}`));card.append(node('p','small',req.reason));if(req.status==='pending'||req.status==='approved'){const decisions=req.status==='pending'?[['approved','Approuver la demande'],['rejected','Rejeter la demande']]:[['processed','Consigner le traitement manuel']];for(const [decision,label] of decisions){const btn=node('button','btn ghost',label);btn.type='button';btn.addEventListener('click',async()=>{let note=window.prompt(decision==='processed'?'Décrivez le traitement manuel réellement effectué :':'Motif ou note administrative :')||'';let ref='';if(decision==='processed')ref=window.prompt('Référence du traitement manuel / reçu :')||'';if(decision==='processed'&&(note.trim().length<5||ref.trim().length<3))return;btn.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await edgeFetch('admin-update-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:req.id,status:decision,note,resolution_reference:ref})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Décision non enregistrée.');status('adminPaymentStatus',result.message,'ok');await loadAdminAdjustments();}catch(error){status('adminPaymentStatus',error.message,'error');btn.disabled=false;}});card.append(btn);}}box.append(card);}}
 $('refreshAdminAdjustments')?.addEventListener('click',loadAdminAdjustments);
 
 async function loadCandidateHomework(){
- const box=$('candidateHomeworkList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des devoirs…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-homework',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Devoirs indisponibles.'));return;}if(!out.assignments?.length){box.append(node('p','empty','Aucun devoir publié pour votre formation.'));return;}
- for(const a of out.assignments){const card=node('article','item');card.append(node('strong','',a.title));card.append(node('p','small muted',`${a.subject} · ${a.formation} · ${a.assignment_type} · ${a.due_at?safeDate(a.due_at):'Sans date limite'}`));card.append(node('p','',a.instructions));const existing=(a.homework_submissions||[])[0];if(existing){card.append(node('p','small muted',`Remise : ${existing.status} · ${safeDate(existing.submitted_at)}`));if(existing.feedback)card.append(node('p','small',`Retour pédagogique : ${existing.feedback}`));}else{const form=node('form','');const answer=node('textarea','');answer.rows=5;answer.maxLength=12000;answer.placeholder='Rédigez votre réponse ici…';answer.required=true;const send=node('button','btn','Remettre le devoir');send.type='submit';form.append(answer,send);form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch('/.netlify/functions/candidate-submit-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({assignment_id:a.id,submission_text:answer.value})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Remise non enregistrée.');status('courseAccessStatus','Devoir remis avec succès.','ok');await loadCandidateHomework();}catch(error){status('courseAccessStatus',error.message,'error');send.disabled=false;}});card.append(form);}box.append(card);}
+ const box=$('candidateHomeworkList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des devoirs…'));const {data}=await client.auth.getSession();const r=await edgeFetch('candidate-list-homework',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Devoirs indisponibles.'));return;}if(!out.assignments?.length){box.append(node('p','empty','Aucun devoir publié pour votre formation.'));return;}
+ for(const a of out.assignments){const card=node('article','item');card.append(node('strong','',a.title));card.append(node('p','small muted',`${a.subject} · ${a.formation} · ${a.assignment_type} · ${a.due_at?safeDate(a.due_at):'Sans date limite'}`));card.append(node('p','',a.instructions));const existing=(a.homework_submissions||[])[0];if(existing){card.append(node('p','small muted',`Remise : ${existing.status} · ${safeDate(existing.submitted_at)}`));if(existing.feedback)card.append(node('p','small',`Retour pédagogique : ${existing.feedback}`));}else{const form=node('form','');const answer=node('textarea','');answer.rows=5;answer.maxLength=12000;answer.placeholder='Rédigez votre réponse ici…';answer.required=true;const send=node('button','btn','Remettre le devoir');send.type='submit';form.append(answer,send);form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await edgeFetch('candidate-submit-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({assignment_id:a.id,submission_text:answer.value})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Remise non enregistrée.');status('courseAccessStatus','Devoir remis avec succès.','ok');await loadCandidateHomework();}catch(error){status('courseAccessStatus',error.message,'error');send.disabled=false;}});card.append(form);}box.append(card);}
 }
 
 let editingHomeworkId=null;
 async function loadAdminHomework(){
- const box=$('adminHomeworkList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des devoirs et remises…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-list-homework',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Gestion indisponible.'));return;}if(!out.assignments?.length){box.append(node('p','empty','Aucun devoir enregistré.'));return;}
+ const box=$('adminHomeworkList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des devoirs et remises…'));const {data}=await client.auth.getSession();const r=await edgeFetch('admin-list-homework',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Gestion indisponible.'));return;}if(!out.assignments?.length){box.append(node('p','empty','Aucun devoir enregistré.'));return;}
  for(const a of out.assignments){const card=node('article','item');card.append(node('strong','',a.title));card.append(node('p','small muted',`${a.subject} · ${a.formation} · ${a.assignment_type} · ${a.is_published?'Publié':'Brouillon'}`));const edit=node('button','btn ghost','Modifier le devoir');edit.type='button';edit.addEventListener('click',()=>{editingHomeworkId=a.id;$('homeworkTitle').value=a.title;$('homeworkSubject').value=a.subject;$('homeworkFormation').value=a.formation;$('homeworkType').value=a.assignment_type;$('homeworkDue').value=a.due_at?new Date(a.due_at).toISOString().slice(0,16):'';$('homeworkInstructions').value=a.instructions;$('homeworkPublish').checked=a.is_published;$('homeworkSaveButton').textContent='Mettre à jour le devoir';});card.append(edit);
-  for(const sub of a.homework_submissions||[]){const line=node('div','lesson');line.append(node('p','small',`Candidat ${sub.user_id} · ${sub.status} · ${safeDate(sub.submitted_at)}`));line.append(node('p','small',sub.submission_text||''));if(sub.feedback)line.append(node('p','small muted',`Retour précédent : ${sub.feedback}`));const feedback=node('textarea','');feedback.rows=2;feedback.maxLength=5000;feedback.placeholder='Retour pédagogique (aucun barème n’est imposé ici)';const save=node('button','btn ghost','Enregistrer le retour');save.type='button';save.addEventListener('click',async()=>{save.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch('/.netlify/functions/admin-return-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({submission_id:sub.id,feedback:feedback.value})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Retour non enregistré.');status('adminPaymentStatus','Retour pédagogique enregistré.','ok');await loadAdminHomework();}catch(error){status('adminPaymentStatus',error.message,'error');save.disabled=false;}});line.append(feedback,save);card.append(line);}box.append(card);}
+  for(const sub of a.homework_submissions||[]){const line=node('div','lesson');line.append(node('p','small',`Candidat ${sub.user_id} · ${sub.status} · ${safeDate(sub.submitted_at)}`));line.append(node('p','small',sub.submission_text||''));if(sub.feedback)line.append(node('p','small muted',`Retour précédent : ${sub.feedback}`));const feedback=node('textarea','');feedback.rows=2;feedback.maxLength=5000;feedback.placeholder='Retour pédagogique (aucun barème n’est imposé ici)';const save=node('button','btn ghost','Enregistrer le retour');save.type='button';save.addEventListener('click',async()=>{save.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await edgeFetch('admin-return-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({submission_id:sub.id,feedback:feedback.value})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Retour non enregistré.');status('adminPaymentStatus','Retour pédagogique enregistré.','ok');await loadAdminHomework();}catch(error){status('adminPaymentStatus',error.message,'error');save.disabled=false;}});line.append(feedback,save);card.append(line);}box.append(card);}
 }
-$('adminHomeworkForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('homeworkSaveButton');button.disabled=true;try{const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-upsert-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({assignment_id:editingHomeworkId,title:$('homeworkTitle').value,subject:$('homeworkSubject').value,formation:$('homeworkFormation').value,assignment_type:$('homeworkType').value,due_at:$('homeworkDue').value?new Date($('homeworkDue').value).toISOString():null,instructions:$('homeworkInstructions').value,is_published:$('homeworkPublish').checked})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Devoir non enregistré.');status('adminPaymentStatus','Devoir enregistré.','ok');$('adminHomeworkForm').reset();editingHomeworkId=null;$('homeworkSaveButton').textContent='Enregistrer le devoir';await loadAdminHomework();}catch(error){status('adminPaymentStatus',error.message,'error');}finally{button.disabled=false;}});
+$('adminHomeworkForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('homeworkSaveButton');button.disabled=true;try{const {data}=await client.auth.getSession();const r=await edgeFetch('admin-upsert-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({assignment_id:editingHomeworkId,title:$('homeworkTitle').value,subject:$('homeworkSubject').value,formation:$('homeworkFormation').value,assignment_type:$('homeworkType').value,due_at:$('homeworkDue').value?new Date($('homeworkDue').value).toISOString():null,instructions:$('homeworkInstructions').value,is_published:$('homeworkPublish').checked})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Devoir non enregistré.');status('adminPaymentStatus','Devoir enregistré.','ok');$('adminHomeworkForm').reset();editingHomeworkId=null;$('homeworkSaveButton').textContent='Enregistrer le devoir';await loadAdminHomework();}catch(error){status('adminPaymentStatus',error.message,'error');}finally{button.disabled=false;}});
 $('refreshAdminHomework')?.addEventListener('click',loadAdminHomework);
 
 async function loadCandidateVideos(){
  const box=$('candidateVideoCatalog');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des vidéos…'));
- const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-videos',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
+ const {data}=await client.auth.getSession();const r=await edgeFetch('candidate-list-videos',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
  if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Vidéothèque indisponible.'));return;}
  if(!out.videos?.length){box.append(node('p','empty','Aucune vidéo publiée et autorisée pour votre formation.'));return;}
  for(const video of out.videos){const card=node('article','item');card.append(node('strong','',video.title));card.append(node('p','small muted',`${video.subject} · ${video.formation||'Ressource gratuite'} · ${video.content_type}`));if(video.description)card.append(node('p','small',video.description));if(video.playback_url){const link=node('a','btn ghost','Lire la vidéo');link.href=video.playback_url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);}box.append(card);}
@@ -763,19 +770,19 @@ async function loadCandidateVideos(){
 let editingVideoId=null;
 async function loadAdminVideos(){
  const box=$('adminVideoList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement du catalogue vidéo…'));
- const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-list-videos',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
+ const {data}=await client.auth.getSession();const r=await edgeFetch('admin-list-videos',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
  if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Catalogue indisponible.'));return;}
  if(!out.videos?.length){box.append(node('p','empty','Aucune vidéo enregistrée.'));return;}
  for(const video of out.videos){const card=node('article','item');card.append(node('strong','',video.title));card.append(node('p','small muted',`${video.subject} · ${video.formation||'—'} · ${video.provider} · ${video.is_published?'Publié':'Brouillon'}`));const edit=node('button','btn ghost','Modifier');edit.type='button';edit.addEventListener('click',()=>{editingVideoId=video.id;$('videoTitle').value=video.title;$('videoSubject').value=video.subject;$('videoFormation').value=video.formation||'';$('videoContentType').value=video.content_type;$('videoProvider').value=video.provider;$('videoUrl').value=video.playback_url||'';$('videoAccessLevel').value=video.access_level;$('videoPosition').value=video.position;$('videoPublish').checked=video.is_published;$('videoSaveButton').textContent='Mettre à jour la vidéo';$('adminVideoForm').scrollIntoView({behavior:'smooth',block:'center'});});card.append(edit);box.append(card);}
 }
-$('adminVideoForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('videoSaveButton');button.disabled=true;try{const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-upsert-video',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({video_id:editingVideoId,title:$('videoTitle').value,subject:$('videoSubject').value,formation:$('videoFormation').value,content_type:$('videoContentType').value,provider:$('videoProvider').value,playback_url:$('videoUrl').value,access_level:$('videoAccessLevel').value,position:Number($('videoPosition').value),is_published:$('videoPublish').checked})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Vidéo non enregistrée.');status('adminPaymentStatus','Vidéo enregistrée.','ok');$('adminVideoForm').reset();editingVideoId=null;$('videoSaveButton').textContent='Enregistrer la vidéo';await loadAdminVideos();}catch(error){status('adminPaymentStatus',error.message||'Vidéo non enregistrée.','error');}finally{button.disabled=false;}});
+$('adminVideoForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('videoSaveButton');button.disabled=true;try{const {data}=await client.auth.getSession();const r=await edgeFetch('admin-upsert-video',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({video_id:editingVideoId,title:$('videoTitle').value,subject:$('videoSubject').value,formation:$('videoFormation').value,content_type:$('videoContentType').value,provider:$('videoProvider').value,playback_url:$('videoUrl').value,access_level:$('videoAccessLevel').value,position:Number($('videoPosition').value),is_published:$('videoPublish').checked})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Vidéo non enregistrée.');status('adminPaymentStatus','Vidéo enregistrée.','ok');$('adminVideoForm').reset();editingVideoId=null;$('videoSaveButton').textContent='Enregistrer la vidéo';await loadAdminVideos();}catch(error){status('adminPaymentStatus',error.message||'Vidéo non enregistrée.','error');}finally{button.disabled=false;}});
 $('refreshAdminVideos')?.addEventListener('click',loadAdminVideos);
 
 async function loadCandidateSupportTickets() {
   const box=$('candidateSupportTicketList'); if(!box||!client||!currentUser)return;
   box.replaceChildren(node('p','empty','Chargement de vos demandes…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/candidate-list-support-tickets',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await edgeFetch('candidate-list-support-tickets',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Assistance indisponible.'));return;}
   if(!result.tickets?.length){box.append(node('p','empty','Vous n’avez pas encore ouvert de ticket.'));return;}
@@ -787,7 +794,7 @@ async function loadCandidateSupportTickets() {
     if(['received','in_progress','waiting_candidate'].includes(ticket.status)){
       const form=node('form','');const reply=node('textarea','');reply.rows=2;reply.maxLength=5000;reply.placeholder='Votre réponse…';reply.required=true;
       const send=node('button','btn ghost','Répondre');send.type='submit';form.append(reply,send);
-      form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-reply-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({ticket_id:ticket.id,message:reply.value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Réponse non enregistrée.');status('supportTicketStatus','Réponse transmise.','ok');await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message,'error');send.disabled=false;}});
+      form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const r=await edgeFetch('candidate-reply-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({ticket_id:ticket.id,message:reply.value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Réponse non enregistrée.');status('supportTicketStatus','Réponse transmise.','ok');await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message,'error');send.disabled=false;}});
       card.append(form);
     }
     box.append(card);
@@ -797,7 +804,7 @@ async function loadCandidateSupportTickets() {
 $('supportTicketForm')?.addEventListener('submit',async(event)=>{
   event.preventDefault();if(!client){status('supportTicketStatus','Connexion indisponible.','error');return;}
   const button=$('supportSubmitButton');button.disabled=true;
-  try{const {data}=await client.auth.getSession();const response=await fetch('/.netlify/functions/submit-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({category:$('supportCategory').value,subject:$('supportSubject').value,description:$('supportDescription').value})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Demande non enregistrée.');status('supportTicketStatus',`Demande enregistrée : ${result.ticket.reference}.`,'ok');$('supportTicketForm').reset();await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message||'Demande non enregistrée.','error');}finally{button.disabled=false;}
+  try{const {data}=await client.auth.getSession();const response=await edgeFetch('submit-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({category:$('supportCategory').value,subject:$('supportSubject').value,description:$('supportDescription').value})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Demande non enregistrée.');status('supportTicketStatus',`Demande enregistrée : ${result.ticket.reference}.`,'ok');$('supportTicketForm').reset();await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message||'Demande non enregistrée.','error');}finally{button.disabled=false;}
 });
 $('refreshSupportTickets')?.addEventListener('click',loadCandidateSupportTickets);
 
@@ -805,21 +812,21 @@ $('refreshSupportTickets')?.addEventListener('click',loadCandidateSupportTickets
 
 async function loadAdminUrgentEngine(){
  const box=$('adminUrgentEngineList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des campagnes et réservations…'));
- const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-list-urgent-engine',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
+ const {data}=await client.auth.getSession();const r=await edgeFetch('admin-list-urgent-engine',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
  if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Suivi indisponible.'));return;}
  for(const campaign of out.campaigns||[]){const card=node('article','item');const used=(out.reservations||[]).filter(x=>x.campaign_id===campaign.id&&['reserved','fulfilled'].includes(x.reservation_status)).length;card.append(node('strong','',campaign.title));card.append(node('p','small muted',`${campaign.campaign_code} · ${used}/${campaign.capacity} places attribuées · ${campaign.is_active?'Campagne activée':'Campagne inactive'} · ${safeDate(campaign.starts_at)} → ${safeDate(campaign.ends_at)}`));box.append(card);}
  if(!(out.campaigns||[]).length)box.append(node('p','empty','Aucune campagne créée. Aucune place n’est annoncée comme disponible.'));
  for(const reservation of out.reservations||[]){const card=node('article','item');const req=reservation.candidate_service_requests||{};card.append(node('strong','',`${req.reference||'Demande'} — ${req.full_name||'Candidat'}`));card.append(node('p','small muted',`${req.phone||'—'} · ${reservation.eligibility_status} · ${reservation.reservation_status} · place ${reservation.slot_number??'non attribuée'}`));
-  if(reservation.eligibility_status==='pending'&&reservation.reservation_status==='pending'){for(const [decision,label] of [['approved','Valider l’éligibilité et attribuer une place'],['rejected','Refuser']]){const btn=node('button','btn ghost',label);btn.type='button';btn.addEventListener('click',async()=>{btn.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch('/.netlify/functions/admin-review-urgent-engine-reservation',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({reservation_id:reservation.id,decision})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Décision non enregistrée.');status('adminPaymentStatus',decision==='approved'?`Place ${result.result.slot_number} attribuée.`:'Demande refusée.','ok');await loadAdminUrgentEngine();}catch(error){status('adminPaymentStatus',error.message,'error');btn.disabled=false;}});card.append(btn);}}
+  if(reservation.eligibility_status==='pending'&&reservation.reservation_status==='pending'){for(const [decision,label] of [['approved','Valider l’éligibilité et attribuer une place'],['rejected','Refuser']]){const btn=node('button','btn ghost',label);btn.type='button';btn.addEventListener('click',async()=>{btn.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await edgeFetch('admin-review-urgent-engine-reservation',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({reservation_id:reservation.id,decision})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Décision non enregistrée.');status('adminPaymentStatus',decision==='approved'?`Place ${result.result.slot_number} attribuée.`:'Demande refusée.','ok');await loadAdminUrgentEngine();}catch(error){status('adminPaymentStatus',error.message,'error');btn.disabled=false;}});card.append(btn);}}
   box.append(card);
  }
 }
 $('refreshAdminUrgentEngine')?.addEventListener('click',loadAdminUrgentEngine);
-$('urgentCampaignForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('urgentCampaignSave');button.disabled=true;try{const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-upsert-urgent-engine-campaign',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({campaign_code:$('urgentCampaignCode').value,title:$('urgentCampaignTitle').value,capacity:Number($('urgentCampaignCapacity').value),starts_at:new Date($('urgentCampaignStart').value).toISOString(),ends_at:new Date($('urgentCampaignEnd').value).toISOString(),is_active:$('urgentCampaignActive').checked})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Campagne non enregistrée.');status('adminPaymentStatus','Campagne enregistrée.','ok');$('urgentCampaignForm').reset();$('urgentCampaignCapacity').value='15';await loadAdminUrgentEngine();}catch(error){status('adminPaymentStatus',error.message||'Campagne non enregistrée.','error');}finally{button.disabled=false;}});
+$('urgentCampaignForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('urgentCampaignSave');button.disabled=true;try{const {data}=await client.auth.getSession();const r=await edgeFetch('admin-upsert-urgent-engine-campaign',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({campaign_code:$('urgentCampaignCode').value,title:$('urgentCampaignTitle').value,capacity:Number($('urgentCampaignCapacity').value),starts_at:new Date($('urgentCampaignStart').value).toISOString(),ends_at:new Date($('urgentCampaignEnd').value).toISOString(),is_active:$('urgentCampaignActive').checked})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Campagne non enregistrée.');status('adminPaymentStatus','Campagne enregistrée.','ok');$('urgentCampaignForm').reset();$('urgentCampaignCapacity').value='15';await loadAdminUrgentEngine();}catch(error){status('adminPaymentStatus',error.message||'Campagne non enregistrée.','error');}finally{button.disabled=false;}});
 
 async function loadAdminMetrics(){
  const box=$('adminMetrics');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Calcul des indicateurs…'));
- const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-dashboard-metrics',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
+ const {data}=await client.auth.getSession();const r=await edgeFetch('admin-dashboard-metrics',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
  if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Indicateurs indisponibles.'));return;}
  const cards=[['Demandes reçues',out.requests.total],['Inscriptions',out.inscriptions.total],['Paiements confirmés',`${formatCfa(out.payments.confirmed_amount)}`],['Paiements en attente',out.payments.pending_count],['Tickets assistance',out.support.total],['Prospects tracés',out.leads.total]];
  for(const [label,value] of cards){const card=node('article','item');card.append(node('p','small muted',label));card.append(node('strong','',String(value)));box.append(card);}
@@ -832,14 +839,14 @@ $('refreshAdminMetrics')?.addEventListener('click',loadAdminMetrics);
 async function loadAdminSupportTickets(){
   const box=$('adminSupportTicketList');if(!box||!client||!currentUser)return;
   box.replaceChildren(node('p','empty','Chargement des tickets…'));
-  const {data}=await client.auth.getSession();const response=await fetch('/.netlify/functions/admin-list-support-tickets',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const result=await response.json().catch(()=>({}));box.replaceChildren();
+  const {data}=await client.auth.getSession();const response=await edgeFetch('admin-list-support-tickets',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const result=await response.json().catch(()=>({}));box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'File indisponible.'));return;}
   if(!result.tickets?.length){box.append(node('p','empty','Aucun ticket enregistré.'));return;}
   for(const ticket of result.tickets){const card=node('article','item');card.append(node('strong','',`${ticket.reference} — ${ticket.subject}`));card.append(node('p','small muted',`${ticket.category} · ${ticket.status} · candidat ${ticket.user_id}`));card.append(node('p','',ticket.description||''));
     for(const message of ticket.support_ticket_messages||[])card.append(node('p','small',`${message.sender_role==='admin'?'Équipe':'Candidat'} : ${message.message}`));
     const statusSelect=node('select','');for(const [value,label] of [['received','Reçu'],['in_progress','En cours'],['waiting_candidate','Attente candidat'],['resolved','Résolu'],['closed','Clôturé']])statusSelect.append(new Option(label,value));statusSelect.value=ticket.status;
     const note=node('textarea','');note.rows=2;note.maxLength=5000;note.placeholder='Réponse au candidat (facultatif)';
-    const save=node('button','btn','Mettre à jour');save.type='button';save.addEventListener('click',async()=>{save.disabled=true;try{const {data:session}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-update-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({ticket_id:ticket.id,status:statusSelect.value,message:note.value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Ticket non mis à jour.');status('adminPaymentStatus','Ticket mis à jour.','ok');await loadAdminSupportTickets();}catch(error){status('adminPaymentStatus',error.message,'error');save.disabled=false;}});
+    const save=node('button','btn','Mettre à jour');save.type='button';save.addEventListener('click',async()=>{save.disabled=true;try{const {data:session}=await client.auth.getSession();const r=await edgeFetch('admin-update-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({ticket_id:ticket.id,status:statusSelect.value,message:note.value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Ticket non mis à jour.');status('adminPaymentStatus','Ticket mis à jour.','ok');await loadAdminSupportTickets();}catch(error){status('adminPaymentStatus',error.message,'error');save.disabled=false;}});
     card.append(statusSelect,note,save);box.append(card);
   }
 }
@@ -854,7 +861,9 @@ document.querySelectorAll('[data-tab]').forEach(button => button.addEventListene
   if (selected === 'admin') { loadAdminMetrics(); loadAdminAdjustments(); loadAdminUrgentEngine(); loadAdminHomework(); loadAdminPayments(); loadAdminServiceRequests(); loadAdminDiagnosticRequests(); loadAdminInscriptions(); loadAdminPremiumOptions(); loadAdminAnnouncements(); loadAdminCourses(); loadAdminDailyExercises(); loadAdminSupportTickets(); loadAdminVideos(); }
 }));
 
-if (client) client.auth.onAuthStateChange((_event, session) => {
-  if (session?.user && currentUser?.id !== session.user.id) loadDashboard(session.user);
+if(client) client.auth.onAuthStateChange((event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){$('passwordRecoveryPanel').classList.remove('hidden');$('authPanel').classList.add('hidden');$('dashboard').classList.add('hidden');}
+  if(session?.user&&currentUser?.id!==session.user.id)loadDashboard(session.user);
+  if(!session&&event==='SIGNED_OUT'){currentUser=null;showDashboard(false);}
 });
 refreshSession();
