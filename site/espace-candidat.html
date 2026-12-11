@@ -17,7 +17,7 @@
     .stat{padding:15px;border-radius:14px;background:#121820;border:1px solid #313946}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:18px;margin-top:5px;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:480px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#dce1e8}.pill{display:inline-block;border:1px solid var(--line);padding:3px 8px;border-radius:99px;font-size:11px}.list{display:grid;gap:10px}.item{padding:12px;border:1px solid var(--line);border-radius:12px;background:#151b22}.item strong{display:block}.empty{color:#aeb6c0;font-size:13px;padding:12px 0}.foot{margin-top:24px;color:#9099a4;text-align:center;font-size:12px}
     @media(max-width:720px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.shell{width:min(100% - 20px,1080px)}.hero,.panel{padding:17px}.logo{width:54px;height:54px}}
   
-    .lesson{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+    .password-row{display:flex;gap:8px;align-items:stretch}.password-row input{flex:1;min-width:0}.password-row button{white-space:nowrap}.lesson{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
     .lesson h4{margin:4px 0 8px}
     .lesson-content{white-space:pre-wrap;line-height:1.65;font-size:14px;color:#dbe2e9}
     select,textarea{width:100%;padding:12px 13px;border-radius:10px;border:1px solid #424b58;background:#10151b;color:#fff;outline:none}
@@ -33,41 +33,39 @@
   <section class="hero">
     <p class="eyebrow">PORTAIL PERSONNEL</p>
     <h1>Espace candidat</h1>
-    <p>Consultez votre dossier, vos paiements et les informations validées par la Direction. Dans cette copie de test, la création de compte est suspendue jusqu’au raccordement du contrôle de dossier validé. La connexion reste disponible pour les comptes test déjà provisionnés.</p>
+    <p>Consultez votre dossier, vos paiements et les informations validées par la Direction. Créez votre compte avec votre adresse e-mail et un mot de passe personnel.</p>
   </section>
 
   <section id="authPanel" class="grid">
     <article class="panel">
       <h2>Connexion</h2>
-      <p class="muted small">Utilisez le numéro de téléphone et le mot de passe de votre compte candidat.</p>
+      <p class="muted small">Connectez-vous avec l’adresse e-mail et le mot de passe associés à votre compte.</p>
       <form id="loginForm">
-        <div><label for="loginPhone">Téléphone (+225 suivi de 10 chiffres)</label><input id="loginPhone" type="tel" autocomplete="username" placeholder="+2250700000000" required></div>
-        <div><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+        <div><label for="loginEmail">Adresse e-mail</label><input id="loginEmail" type="email" autocomplete="username" maxlength="254" required></div>
+        <div><label for="loginPassword">Mot de passe</label><div class="password-row"><input id="loginPassword" type="password" autocomplete="current-password" required><button class="btn ghost" type="button" data-toggle-password="loginPassword" aria-label="Afficher le mot de passe">Afficher</button></div></div>
         <button class="btn" id="loginButton" type="submit">Me connecter</button>
       </form>
       <p id="loginStatus" class="status" role="status"></p>
-      <p class="muted small">Mot de passe oublié ou numéro à corriger ? Contactez la Direction. Le personnel ne doit jamais vous demander votre mot de passe.</p>
+      <button class="btn ghost" id="forgotPasswordButton" type="button">Mot de passe oublié ?</button><p id="forgotPasswordStatus" class="status" role="status"></p><p class="muted small">Le lien de récupération sera envoyé à votre adresse e-mail. Le personnel ne doit jamais vous demander votre mot de passe.</p>
     </article>
     <article class="panel">
       <h2>Créer mon compte candidat</h2>
-      <p class="muted small">Aucun frais d’inscription n’est demandé ici. Votre dossier de 2 000 F CFA doit déjà être validé par la Direction.</p>
+      <p class="muted small">La création du compte est gratuite. Elle ne vaut pas validation administrative de votre inscription ni confirmation d’un paiement.</p>
       <form id="signupForm">
         <div><label for="signupName">Nom et prénoms</label><input id="signupName" type="text" maxlength="160" autocomplete="name" required disabled></div>
-        <div><label for="signupPhone">Téléphone associé à votre demande préalable</label><input id="signupPhone" type="tel" autocomplete="tel" placeholder="+2250700000000" required disabled></div>
-        <div><label for="signupPassword">Choisir un mot de passe (10 caractères minimum)</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="10" required disabled></div>
-        <div><label for="signupPassword2">Confirmer le mot de passe</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="10" required disabled></div>
-        <button class="btn secondary" id="signupButton" type="submit" disabled>Création de compte indisponible en mode aperçu</button>
+        <div><label for="signupEmail">Adresse e-mail</label><input id="signupEmail" type="email" maxlength="254" autocomplete="email" required disabled></div><div><label for="signupConcours">Concours visé</label><select id="signupConcours" required disabled><option value="">Sélectionner</option><option>CAFOP</option><option>INFAS – Infirmiers</option><option>INFAS – Sages-femmes</option><option>INFAS – Auxiliaires</option><option>INPHB</option><option>Concours directs</option><option>Concours professionnels</option><option>Autre</option></select></div>
+        <div><label for="signupPassword">Choisir un mot de passe (10 caractères minimum)</label><div class="password-row"><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required disabled><button class="btn ghost" type="button" data-toggle-password="signupPassword">Afficher</button></div></div>
+        <div><label for="signupPassword2">Confirmer le mot de passe</label><div class="password-row"><input id="signupPassword2" type="password" autocomplete="new-password" minlength="8" required disabled><button class="btn ghost" type="button" data-toggle-password="signupPassword2">Afficher</button></div></div>
+        <button class="btn secondary" id="signupButton" type="submit" disabled>Créer mon compte</button>
       </form>
-      <div id="otpPanel" class="warning hidden">
-        <p>Un code de vérification a été demandé pour <strong id="otpPhone"></strong>.</p>
-        <form id="otpForm"><label for="signupOtp">Code SMS à 6 chiffres</label><input id="signupOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><button class="btn secondary" id="otpVerifyButton" type="submit">Vérifier le numéro et activer le compte</button></form>
-      </div>
+      <button class="btn ghost hidden" id="resendConfirmationButton" type="button">Renvoyer l’e-mail de confirmation</button>
       <p id="signupStatus" class="status" role="status"></p>
-      <div class="warning">Une demande d’inscription préalable est obligatoire. Après vérification SMS, le compte est créé avec une inscription en attente de validation administrative. Aucun cours n’est débloqué avant approbation et vérification des paiements. Le code SMS doit être configuré et testé dans Supabase Auth.</div>
+      <div class="warning">Après création, confirmez votre adresse e-mail depuis le message reçu. Votre compte candidat ne vaut pas approbation de dossier : les cours et documents payants restent soumis à la validation administrative et aux paiements confirmés.</div>
     </article>
 
   </section>
 
+  <section id="passwordRecoveryPanel" class="panel hidden" aria-labelledby="passwordRecoveryTitle"><h2 id="passwordRecoveryTitle">Choisir un nouveau mot de passe</h2><form id="passwordRecoveryForm"><div><label for="newPassword">Nouveau mot de passe (8 caractères minimum)</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div><div><label for="newPasswordConfirm">Confirmer le nouveau mot de passe</label><input id="newPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><button class="btn" id="passwordRecoverySubmit" type="submit">Enregistrer le nouveau mot de passe</button></form><p id="passwordRecoveryStatus" class="status" role="status"></p></section>
   <section id="dashboard" class="hidden">
     <div class="panel">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
