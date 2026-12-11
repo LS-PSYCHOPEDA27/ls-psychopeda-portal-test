@@ -80,8 +80,6 @@ export async function handler(event) {
       })
     });
     if (!queued.ok) throw new Error('EMAIL_NOTIFICATION_QUEUE_FAILED');
-    const base = process.env.SUPABASE_URL?.replace(/\/$/, '');
-    const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (base && key) {
       const dispatch = await fetch(`${base}/functions/v1/dispatch-email-notifications`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' });
       if (!dispatch.ok) console.warn('Notification Auscultation mise en file.', dispatch.status);
