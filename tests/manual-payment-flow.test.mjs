@@ -70,15 +70,18 @@ test('les fonctions validées sont isolées dans le répertoire Netlify publié'
   assert.match(config, /functions = "netlify\/functions"/);
 });
 
-test('création de compte protégée par préinscription et vérification OTP', () => {
-  assert.match(html, /id="signupPhone"[^>]*disabled/);
-  assert.match(html, /id="signupPassword"[^>]*disabled/);
-  assert.match(html, /id="signupButton"[^>]*disabled/);
+test('création de compte protégée par préinscription et vérification OTP e-mail', () => {
+  assert.match(html, /id="signupEmail"[^>]*type="email"/);
+  assert.match(html, /id="signupPassword"/);
+  assert.match(html, /id="signupPassword2"/);
   assert.match(html, /id="otpPanel"/);
+  assert.match(html, /id="otpEmail"/);
+  assert.match(html, /id="otpResendButton"/);
   assert.match(js, /auth\.signUp/);
   assert.match(js, /auth\.verifyOtp/);
+  assert.match(js, /auth\.resend/);
   assert.match(js, /activate-candidate-account/);
-  assert.match(js, /allowedProduction/);
+  assert.doesNotMatch(html, /id="signupPhone"/);
 });
 
 test('la vitrine propose une demande publique explicite sans prétendre créer un compte', () => {
