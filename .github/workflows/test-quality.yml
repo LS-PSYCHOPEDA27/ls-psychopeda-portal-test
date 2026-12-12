@@ -1,0 +1,60 @@
+name: Contrôle qualité renforcé — TEST LS-PSYCHOPEDA
+
+on:
+  push:
+    branches:
+      - fix/email-only-service-requests
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: Contrôles techniques et tests automatisés
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js 22 avec cache npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Vérifier la présence du verrou de dépendances
+        shell: bash
+        run: |
+          test -f package-lock.json || {
+            echo "::error::package-lock.json absent : installation reproductible impossible."
+            exit 1
+          }
+
+      - name: Installer les dépendances de façon reproductible
+        run: npm ci
+
+      - name: Vérifier la syntaxe et construire le site
+        run: npm run build
+
+      - name: Résumer le résultat du contrôle
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Contrôle qualité TEST"
+            echo "- Branche : \`${GITHUB_REF_NAME}\`"
+            echo "- Commit : \`${GITHUB_SHA}\`"
+            echo "- Node : 22"
+            echo "- Installation : npm ci"
+            echo "- Contrôle final : npm run build (inclut vérifications syntaxiques et tests automatisés)"
+            echo "- Statut du job : \`${{ job.status }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
