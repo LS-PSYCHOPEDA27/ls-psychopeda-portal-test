@@ -27,7 +27,6 @@
     const payload = {
       service_type: $('publicServiceType').value,
       full_name: $('publicFullName').value,
-      phone: $('publicPhone').value,
       email: $('publicEmail').value,
       pathway: $('publicPathway').value,
       target_exam: $('publicTargetExam').value,
