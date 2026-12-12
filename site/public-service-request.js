@@ -1,5 +1,6 @@
 (() => {
   const form = document.getElementById('publicServiceRequestForm');
+  const config=window.LS_PSYCHOPEDA_CANDIDATE_CONFIG||{};
   if (!form) return;
   const $ = id => document.getElementById(id);
   const status = $('publicRequestStatus');
@@ -26,7 +27,6 @@
     const payload = {
       service_type: $('publicServiceType').value,
       full_name: $('publicFullName').value,
-      phone: $('publicPhone').value,
       email: $('publicEmail').value,
       pathway: $('publicPathway').value,
       target_exam: $('publicTargetExam').value,
@@ -45,8 +45,8 @@
     button.disabled = true;
     button.textContent = 'Transmission…';
     try {
-      const response = await fetch('/.netlify/functions/submit-service-request', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      const response = await fetch(`${config.supabaseUrl}/functions/v1/submit-service-request`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: config.publishableKey }, body: JSON.stringify(payload)
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || 'Envoi impossible.');

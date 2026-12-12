@@ -36,7 +36,7 @@ test('formulaire public enregistre une demande sans créer de compte ni déclare
     {match:'/rest/v1/prospect_attribution_events',body:[]},
   ]);
   try {
-    const response=await submitServiceRequest(event('POST',{service_type:'registration',full_name:'Awa Koffi',phone:'0700000000',target_exam:'CAP Instituteur',consent_contact:true}));
+    const response=await submitServiceRequest(event('POST',{service_type:'registration',full_name:'Awa Koffi',email:'awa@example.ci',target_exam:'CAP Instituteur',consent_contact:true}));
     assert.equal(response.statusCode,201);
     assert.equal(inserted.expected_amount,2000);
     assert.equal(inserted.payment_status,'pending');
@@ -139,5 +139,5 @@ test('demande Moteur d’urgence crée une réservation en attente seulement si 
     {match:'/rest/v1/urgent_engine_reservations',body:({options})=>{reservationRow=JSON.parse(options.body);return[];}},
     {match:'/rest/v1/prospect_attribution_events',body:[]}
   ]);
-  try{const r=await submitServiceRequest(event('POST',{service_type:'moteur_urgence',full_name:'Awa Koffi',phone:'0700000000',target_exam:'CAFOP',consent_contact:true,lead_source:'WHATSAPP'}));assert.equal(r.statusCode,201);assert.equal(reservationRow.service_request_id,requestId);assert.equal(reservationRow.eligibility_status,undefined);assert.equal(reservationRow.reservation_status,undefined);}finally{mock.restore();}
+  try{const r=await submitServiceRequest(event('POST',{service_type:'moteur_urgence',full_name:'Awa Koffi',email:'awa@example.ci',target_exam:'CAFOP',consent_contact:true,lead_source:'WHATSAPP'}));assert.equal(r.statusCode,201);assert.equal(reservationRow.service_request_id,requestId);assert.equal(reservationRow.eligibility_status,undefined);assert.equal(reservationRow.reservation_status,undefined);}finally{mock.restore();}
 });
