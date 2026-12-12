@@ -52,7 +52,7 @@ jobs:
 
   deploy:
     name: Publier sur GitHub Pages
-    if: false # Publication PRODUCTION suspendue jusqu’à validation finale explicite.
+    if: github.ref == 'refs/heads/fix/email-only-service-requests' # Déploiement public réservé à la branche TEST.
     needs: build
     runs-on: ubuntu-latest
     environment:
