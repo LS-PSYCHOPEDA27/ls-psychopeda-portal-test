@@ -37,6 +37,16 @@ jobs:
           echo "Projet sans dépendances npm externes : les contrôles utilisent les modules natifs de Node.js."
 
       - name: Vérifier la syntaxe, exécuter les tests et construire le site
+        env:
+          SUPABASE_ENVIRONMENT: test
+          SUPABASE_PROJECT_REF: efwkgksgpcwjcjbzwtia
+          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/
+          PUBLIC_SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz
+          ALLOW_PRODUCTION_PUBLIC_CLIENT: 'false'
+          CONFIRM_PRODUCTION_PUBLIC_CLIENT: ''
+          PUBLIC_PAYMENT_PROOF_BUCKET: payment-proofs
+          PUBLIC_PREMIUM_DOCUMENTS_BUCKET: premium-documents
         run: npm run build
 
       - name: Résumer le résultat du contrôle
@@ -47,6 +57,8 @@ jobs:
             echo "## Contrôle qualité TEST"
             echo "- Branche : \`${GITHUB_REF_NAME}\`"
             echo "- Commit : \`${GITHUB_SHA}\`"
+            echo "- Environnement Supabase : TEST uniquement"
+            echo "- Projet Supabase : \`efwkgksgpcwjcjbzwtia\`"
             echo "- Node : 22"
             echo "- Dépendances : aucune dépendance npm externe déclarée"
             echo "- Contrôle final : npm run build (vérifications syntaxiques, tests automatisés et génération de configuration)"
