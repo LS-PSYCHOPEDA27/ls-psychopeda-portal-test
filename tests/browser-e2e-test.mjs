@@ -62,11 +62,14 @@ async function check(name, fn) {
   }
 }
 
-async function checkResponsive(name) {
+async function checkResponsive(name, expectedWidth) {
   const dims = await page.evaluate(() => ({
     width: innerWidth,
     documentWidth: document.documentElement.scrollWidth
   }));
+  if (dims.width !== expectedWidth) {
+    throw new Error(`Largeur ${name} incorrecte : attendue ${expectedWidth}px, obtenue ${dims.width}px.`);
+  }
   if (dims.documentWidth > dims.width + 2) {
     throw new Error(`Débordement horizontal : ${JSON.stringify(dims)}`);
   }
@@ -79,7 +82,7 @@ try {
     throw new Error(`Vitrine TEST inaccessible : HTTP ${homeResponse?.status()}`);
   }
 
-  await check('Vitrine TEST chargée sur mobile', () => checkResponsive('mobile'));
+  await check('Vitrine TEST chargée sur mobile', () => checkResponsive('mobile', 390));
   await check('Contenu et navigation principaux visibles', async () => {
     const title = await page.title();
     const heading = await page.locator('h1').first().innerText();
@@ -103,9 +106,11 @@ try {
   await page.screenshot({ path: `${out}/vitrine-mobile.png`, fullPage: true });
   await page.setViewportSize({ width: 1365, height: 900 });
   await page.reload({ waitUntil: 'networkidle' });
-  await check('Vitrine TEST sans débordement sur ordinateur', () => checkResponsive('desktop'));
+  await check('Vitrine TEST sans débordement sur ordinateur', () => checkResponsive('desktop', 1365));
   await page.screenshot({ path: `${out}/vitrine-desktop.png`, fullPage: true });
 
+  // Revenir explicitement à la largeur mobile avant d'ouvrir l'espace candidat.
+  await page.setViewportSize({ width: 390, height: 844 });
   const candidateUrl = new URL('espace-candidat.html', base).toString();
   const candidateResponse = await page.goto(candidateUrl, { waitUntil: 'networkidle' });
   if (!candidateResponse || !candidateResponse.ok()) {
@@ -130,11 +135,11 @@ try {
     return 'Nom, e-mail, mot de passe et confirmation vérifiés; aucun téléphone; aucune création de compte.';
   });
 
-  await check('Navigation et affichage mobile de l’espace candidat', () => checkResponsive('candidate mobile'));
+  await check('Navigation et affichage mobile de l’espace candidat', () => checkResponsive('candidate mobile', 390));
   await page.screenshot({ path: `${out}/espace-candidat-mobile.png`, fullPage: true });
   await page.setViewportSize({ width: 1365, height: 900 });
   await page.reload({ waitUntil: 'networkidle' });
-  await check('Espace candidat sans débordement sur ordinateur', () => checkResponsive('candidate desktop'));
+  await check('Espace candidat sans débordement sur ordinateur', () => checkResponsive('candidate desktop', 1365));
   await page.screenshot({ path: `${out}/espace-candidat-desktop.png`, fullPage: true });
 
   if (report.blockedWriteRequests.length) {
