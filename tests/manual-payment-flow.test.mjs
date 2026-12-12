@@ -92,7 +92,7 @@ test('création de compte par e-mail, confirmation et récupération du mot de p
 test('la vitrine propose une demande publique explicite sans prétendre créer un compte', () => {
   const storefront = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   const js = readFileSync(new URL('../site/public-service-request.js', import.meta.url), 'utf8');
-  for (const id of ['publicServiceRequestForm','publicServiceType','publicFullName','publicPhone','publicConsent','publicLeadSource']) assert.match(storefront, new RegExp(`id=\"${id}\"`));
+  for (const id of ['publicServiceRequestForm','publicServiceType','publicFullName','publicEmail','publicConsent','publicLeadSource']) assert.match(storefront, new RegExp(`id=\"${id}\"`));
   assert.match(js, /submit-service-request/);
   assert.match(js, /Aucun paiement ni compte n’est confirmé/);
 });
