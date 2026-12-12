@@ -73,8 +73,9 @@ test('les fonctions validées sont isolées dans le répertoire Netlify publié'
 });
 
 test('création de compte par e-mail, confirmation et récupération du mot de passe', () => {
+  assert.match(html, /id="signupName"[^>]*disabled/);
   assert.match(html, /id="signupEmail"[^>]*disabled/);
-  assert.match(html, /id="signupConcours"[^>]*disabled/);
+  assert.doesNotMatch(html, /id="signupConcours"/);
   assert.match(html, /id="signupPassword"[^>]*disabled/);
   assert.match(html, /id="signupButton"[^>]*disabled/);
   assert.match(html, /id="resendConfirmationButton"/);
