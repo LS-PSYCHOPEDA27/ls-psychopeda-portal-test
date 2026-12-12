@@ -1,0 +1,1 @@
+Browser acceptance tests run on ubuntu-24.04 to keep Playwright Chromium compatible.
