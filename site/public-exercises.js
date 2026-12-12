@@ -11,10 +11,19 @@
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
   const edge=name=>`${config.supabaseUrl}/functions/v1/${name}`;
   async function refreshSession(){
-    if(!client){status('exerciseAuthStatus','Le service de connexion est indisponible.');return;}
-    const {data}=await client.auth.getSession();accessToken=data.session?.access_token||null;
-    if(accessToken){await refreshQuota();status('exerciseAuthStatus','Session détectée. Vérification de vos droits d’accès…');}
-    else{status('exerciseAuthStatus','Connectez-vous avec votre adresse e-mail confirmée dans votre espace candidat.');status('exerciseQuotaStatus','Connexion requise pour consulter vos deux essais gratuits.');}
+    if(!client){status('exerciseAuthStatus','Le service de connexion est indisponible.');list.replaceChildren(node('p','note','Connexion requise pour consulter les exercices.'));return;}
+    const {data,error}=await client.auth.getSession();
+    if(error){status('exerciseAuthStatus','Impossible de vérifier votre session. Reconnectez-vous.');return;}
+    accessToken=data.session?.access_token||null;
+    if(accessToken){
+      status('exerciseAuthStatus','Session détectée. Vérification de vos droits d’accès…');
+      await refreshQuota();
+      await loadExercises();
+    }else{
+      status('exerciseAuthStatus','Connectez-vous avec votre adresse e-mail confirmée dans votre espace candidat.');
+      status('exerciseQuotaStatus','Connexion requise pour consulter vos deux essais gratuits.');
+      list.replaceChildren(node('p','note','Connectez-vous à votre espace candidat pour afficher les exercices et utiliser vos deux essais gratuits.'));
+    }
     updateSubmitButtons();
   }
   async function refreshQuota(){
@@ -26,7 +35,8 @@
   function updateSubmitButtons(){list.querySelectorAll('[data-exercise-submit]').forEach(button=>{button.disabled=!accessToken||attemptsRemaining===null||attemptsRemaining===0;});}
   async function loadExercises(){
     try{
-      const r=await fetch(edge('daily-exercise-list'),{headers:{apikey:config.publishableKey}}),data=await r.json().catch(()=>({}));
+      if(!accessToken){list.replaceChildren(node('p','note','Connectez-vous à votre espace candidat pour afficher les exercices.'));return;}
+      const r=await fetch(edge('daily-exercise-list'),{headers:{apikey:config.publishableKey,Authorization:`Bearer ${accessToken}`}}),data=await r.json().catch(()=>({}));
       if(!r.ok||!data.ok)throw new Error(data.error||'Exercices indisponibles.');
       list.replaceChildren();
       if(!data.exercises?.length){list.append(node('p','note','Aucun exercice n’a encore été publié pour aujourd’hui.'));return;}
@@ -58,6 +68,16 @@
       updateSubmitButtons();
     }catch(error){list.replaceChildren(node('p','note',error.message||'Les exercices du jour sont indisponibles.'));}
   }
-  if(client)client.auth.onAuthStateChange((_event,session)=>{accessToken=session?.access_token||null;if(accessToken)refreshQuota();else{attemptsRemaining=null;status('exerciseQuotaStatus','Connexion requise pour consulter vos essais gratuits.');}updateSubmitButtons();});
-  loadExercises();refreshSession();
+  if(client)client.auth.onAuthStateChange(async (_event,session)=>{
+    accessToken=session?.access_token||null;
+    if(accessToken){await refreshQuota();await loadExercises();}
+    else{
+      attemptsRemaining=null;
+      status('exerciseQuotaStatus','Connexion requise pour consulter vos essais gratuits.');
+      status('exerciseAuthStatus','Connectez-vous avec votre adresse e-mail confirmée dans votre espace candidat.');
+      list.replaceChildren(node('p','note','Connectez-vous à votre espace candidat pour afficher les exercices et utiliser vos deux essais gratuits.'));
+      updateSubmitButtons();
+    }
+  });
+  refreshSession();
 })();
