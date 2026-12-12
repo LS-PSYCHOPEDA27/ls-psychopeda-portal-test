@@ -16,7 +16,7 @@ concurrency:
 jobs:
   browser-e2e:
     name: Parcours navigateur TEST
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Récupérer le dépôt TEST
