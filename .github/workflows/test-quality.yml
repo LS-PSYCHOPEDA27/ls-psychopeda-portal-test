@@ -25,24 +25,18 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v4
 
-      - name: Installer Node.js 22 avec cache npm
+      - name: Installer Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - name: Vérifier la présence du verrou de dépendances
+      - name: Vérifier la configuration du projet
         shell: bash
         run: |
-          test -f package-lock.json || {
-            echo "::error::package-lock.json absent : installation reproductible impossible."
-            exit 1
-          }
+          node -e "const p = require('./package.json'); if (!p.scripts?.build || !p.scripts?.check || !p.scripts?.test) process.exit(1); if (Object.keys(p.dependencies || {}).length || Object.keys(p.devDependencies || {}).length) { console.error('Des dépendances npm sont déclarées : ce workflow doit être adapté à leur installation verrouillée.'); process.exit(1); }"
+          echo "Projet sans dépendances npm externes : les contrôles utilisent les modules natifs de Node.js."
 
-      - name: Installer les dépendances de façon reproductible
-        run: npm ci
-
-      - name: Vérifier la syntaxe et construire le site
+      - name: Vérifier la syntaxe, exécuter les tests et construire le site
         run: npm run build
 
       - name: Résumer le résultat du contrôle
@@ -54,7 +48,7 @@ jobs:
             echo "- Branche : \`${GITHUB_REF_NAME}\`"
             echo "- Commit : \`${GITHUB_SHA}\`"
             echo "- Node : 22"
-            echo "- Installation : npm ci"
-            echo "- Contrôle final : npm run build (inclut vérifications syntaxiques et tests automatisés)"
+            echo "- Dépendances : aucune dépendance npm externe déclarée"
+            echo "- Contrôle final : npm run build (vérifications syntaxiques, tests automatisés et génération de configuration)"
             echo "- Statut du job : \`${{ job.status }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
