@@ -280,7 +280,7 @@ async function refreshSession() {
   }
   const { data, error } = await client.auth.getUser();
   if (error) return;
-  if (data?.user) await loadDashboard(data.user);
+  if (data?.user) { if (data.user.email_confirmed_at) await activateConfirmedCandidate(data.user); await loadDashboard(data.user); }
 }
 
 function authErrorMessage(error) {
@@ -336,7 +336,7 @@ $('loginForm').addEventListener('submit',async event=>{
   if(!client){status('loginStatus','Service de connexion indisponible.','error');return;}
   const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;
   const button=$('loginButton');button.disabled=true;
-  try{const {data,error}=await client.auth.signInWithPassword({email,password});if(error||!data?.user)throw error||new Error('Connexion refusée');$('loginPassword').value='';await loadDashboard(data.user);}
+  try{const {data,error}=await client.auth.signInWithPassword({email,password});if(error||!data?.user)throw error||new Error('Connexion refusée');$('loginPassword').value='';if(data.user.email_confirmed_at)await activateConfirmedCandidate(data.user);await loadDashboard(data.user);}
   catch(error){status('loginStatus',authErrorMessage(error),'error');}
   finally{button.disabled=false;}
 });
