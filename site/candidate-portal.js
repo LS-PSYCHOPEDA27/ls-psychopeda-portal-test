@@ -277,7 +277,7 @@ function authErrorMessage(error) {
 const emailRedirectUrl=()=>window.location.origin+window.location.pathname;
 let pendingConfirmationEmail='';
 if(client){
-  ['signupName','signupEmail','signupConcours','signupPassword','signupPassword2','signupButton'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
+  ['signupName','signupEmail','signupPassword','signupPassword2','signupButton'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
 }else{
   status('signupStatus','Connexion Supabase TEST non configurée. Le formulaire reste désactivé.', 'error');
 }
@@ -289,14 +289,14 @@ document.querySelectorAll('[data-toggle-password]').forEach(button=>button.addEv
 $('signupForm').addEventListener('submit',async event=>{
   event.preventDefault();status('signupStatus');
   if(!client){status('signupStatus','Service de création de compte indisponible.','error');return;}
-  const name=$('signupName').value.trim(),email=$('signupEmail').value.trim().toLowerCase(),concours=$('signupConcours').value;
+  const name=$('signupName').value.trim(),email=$('signupEmail').value.trim().toLowerCase();
   const password=$('signupPassword').value,confirm=$('signupPassword2').value;
-  if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||!concours||password.length<8||password!==confirm){
-    status('signupStatus','Vérifiez le nom, l’adresse e-mail, le concours et les deux mots de passe (8 caractères minimum et identiques).','error');return;
+  if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password!==confirm){
+    status('signupStatus','Vérifiez le nom, l’adresse e-mail et les deux mots de passe (8 caractères minimum et identiques).','error');return;
   }
   const button=$('signupButton');button.disabled=true;
   try{
-    const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:emailRedirectUrl(),data:{full_name:name,display_name:name,concours}}});
+    const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:emailRedirectUrl(),data:{full_name:name,display_name:name}}});
     if(error)throw error;
     pendingConfirmationEmail=email;
     $('signupPassword').value='';$('signupPassword2').value='';
