@@ -2,100 +2,148 @@ import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 
 const base = process.env.TEST_SITE_URL || 'https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/';
-const runId = process.env.GITHUB_RUN_ID || String(Date.now());
-const attempt = process.env.GITHUB_RUN_ATTEMPT || '1';
-const email = `agnimeladouaikpajb8+lspsy-e2e-${runId}-${attempt}@gmail.com`;
-const password = `LSpsy-E2E-${runId}-${attempt}-A9!`;
 const out = process.env.E2E_OUTPUT || 'e2e-output';
 await fs.mkdir(out, { recursive: true });
-const report = { environment: 'TEST', site: base, email, startedAt: new Date().toISOString(), checks: [], errors: [] };
+
+const report = {
+  environment: 'TEST',
+  mode: 'READ_ONLY',
+  site: base,
+  startedAt: new Date().toISOString(),
+  checks: [],
+  blockedWriteRequests: [],
+  errors: []
+};
+
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 page.setDefaultTimeout(20000);
+
+// Défense en profondeur : aucune méthode réseau susceptible d'écrire n'est autorisée.
+await context.route('**/*', async route => {
+  const request = route.request();
+  const method = request.method().toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    report.blockedWriteRequests.push({ method, url: request.url() });
+    await route.abort('blockedbyclient');
+    return;
+  }
+  await route.continue();
+});
+
+// Neutralise les soumissions HTML avant les gestionnaires de la page.
+await page.addInitScript(() => {
+  document.addEventListener('submit', event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  document.addEventListener('click', event => {
+    const submitter = event.target?.closest?.('button[type="submit"], input[type="submit"]');
+    if (submitter) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+});
+
 page.on('pageerror', error => report.errors.push(`pageerror: ${error.message}`));
-page.on('console', message => { if (message.type() === 'error') report.errors.push(`console: ${message.text()}`); });
+page.on('console', message => {
+  if (message.type() === 'error') report.errors.push(`console: ${message.text()}`);
+});
 
 async function check(name, fn) {
-  try { const detail = await fn(); report.checks.push({ name, status: 'PASS', detail: detail ?? '' }); }
-  catch (error) { report.checks.push({ name, status: 'FAIL', detail: error.message }); throw error; }
+  try {
+    const detail = await fn();
+    report.checks.push({ name, status: 'PASS', detail: detail ?? '' });
+  } catch (error) {
+    report.checks.push({ name, status: 'FAIL', detail: error.message });
+    throw error;
+  }
+}
+
+async function checkResponsive(name) {
+  const dims = await page.evaluate(() => ({
+    width: innerWidth,
+    documentWidth: document.documentElement.scrollWidth
+  }));
+  if (dims.documentWidth > dims.width + 2) {
+    throw new Error(`Débordement horizontal : ${JSON.stringify(dims)}`);
+  }
+  return JSON.stringify(dims);
 }
 
 try {
   const homeResponse = await page.goto(base, { waitUntil: 'networkidle' });
-  if (!homeResponse || !homeResponse.ok()) throw new Error(`Vitrine TEST inaccessible: HTTP ${homeResponse?.status()}`);
-  await page.screenshot({ path: `${out}/vitrine-mobile.png`, fullPage: true });
-  await check('Vitrine TEST accessible sur mobile', async () => {
-    const dims = await page.evaluate(() => ({ width: innerWidth, documentWidth: document.documentElement.scrollWidth }));
-    if (dims.documentWidth > dims.width + 2) throw new Error(`Débordement horizontal: ${JSON.stringify(dims)}`);
-    return JSON.stringify(dims);
-  });
+  if (!homeResponse || !homeResponse.ok()) {
+    throw new Error(`Vitrine TEST inaccessible : HTTP ${homeResponse?.status()}`);
+  }
 
-  await check('Formulaire public sans téléphone obligatoire', async () => {
+  await check('Vitrine TEST chargée sur mobile', () => checkResponsive('mobile'));
+  await check('Contenu et navigation principaux visibles', async () => {
+    const title = await page.title();
+    const heading = await page.locator('h1').first().innerText();
+    const links = await page.locator('nav a, .nav a, a[href]').count();
+    if (!title || !heading || links < 1) throw new Error('Titre, titre principal ou navigation introuvable.');
+    return `${title} — ${heading.trim()} — ${links} liens`;
+  });
+  await check('Formulaire public inspecté sans soumission', async () => {
     const form = page.locator('#publicServiceRequestForm');
     if (await form.count() !== 1) throw new Error('Formulaire public introuvable.');
+    for (const id of ['publicServiceType', 'publicFullName', 'publicEmail', 'publicConsent', 'publicRequestSubmit']) {
+      if (await page.locator('#' + id).count() !== 1) throw new Error(`Élément manquant : ${id}`);
+    }
     const phoneFields = await form.locator('input[type="tel"], input[id*="phone" i], input[name*="phone" i]').count();
     if (phoneFields) throw new Error(`${phoneFields} champ(s) téléphone présent(s) dans le formulaire public.`);
-    for (const id of ['publicFullName','publicEmail','publicConsent','publicRequestSubmit']) {
-      if (await page.locator('#'+id).count() !== 1) throw new Error(`Champ manquant: ${id}`);
-    }
-    return 'Le formulaire public ne demande aucun numéro de téléphone.';
+    const submitType = await page.locator('#publicRequestSubmit').getAttribute('type');
+    if (submitType !== 'submit') throw new Error('Bouton de demande public inattendu.');
+    return 'Champs requis présents, aucun téléphone; bouton non cliqué et formulaire non envoyé.';
   });
 
-  // Préinscription d'abord : la fonction d'activation exige un dossier d'inscription préalable.
-  await page.locator('#publicServiceType').selectOption('registration');
-  await page.locator('#publicFullName').fill('Candidat test LS-PSYCHOPEDA');
-  await page.locator('#publicEmail').fill(email);
-  await page.locator('#publicLeadSource').selectOption('SITE_WEB');
-  await page.locator('#publicPathway').selectOption('CAFOP');
-  await page.locator('#publicTargetExam').selectOption('CAFOP');
-  await page.locator('#publicDiploma').selectOption('BAC');
-  await page.locator('#publicPriority').selectOption({ label: 'Français – CAFOP' });
-  await page.locator('#publicConsent').check();
-  await page.locator('#publicRequestSubmit').click();
-  await page.getByText(/Demande enregistrée\. Référence/i).waitFor({ state: 'visible', timeout: 45000 });
-  const requestStatus = await page.locator('#publicRequestStatus').innerText();
-  await page.screenshot({ path: `${out}/demande-service-mobile.png`, fullPage: true });
-  report.serviceRequestStatus = requestStatus;
-  await check('Demande de service TEST enregistrée sans téléphone', async () => requestStatus.includes('Demande enregistrée') ? requestStatus : Promise.reject(new Error(requestStatus)));
+  await page.screenshot({ path: `${out}/vitrine-mobile.png`, fullPage: true });
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await check('Vitrine TEST sans débordement sur ordinateur', () => checkResponsive('desktop'));
+  await page.screenshot({ path: `${out}/vitrine-desktop.png`, fullPage: true });
 
   const candidateUrl = new URL('espace-candidat.html', base).toString();
   const candidateResponse = await page.goto(candidateUrl, { waitUntil: 'networkidle' });
-  if (!candidateResponse || !candidateResponse.ok()) throw new Error(`Espace candidat inaccessible: HTTP ${candidateResponse?.status()}`);
-  await page.screenshot({ path: `${out}/espace-candidat-mobile.png`, fullPage: true });
-  await check('Formulaire candidat email uniquement', async () => {
-    for (const id of ['signupName','signupEmail','signupPassword','signupPassword2','signupButton']) {
-      if (await page.locator('#'+id).count() !== 1) throw new Error(`Champ manquant: ${id}`);
+  if (!candidateResponse || !candidateResponse.ok()) {
+    throw new Error(`Espace candidat TEST inaccessible : HTTP ${candidateResponse?.status()}`);
+  }
+  await check('Formulaires de connexion et de création de compte visibles', async () => {
+    for (const id of ['loginForm', 'loginEmail', 'loginPassword', 'signupForm', 'signupName', 'signupEmail', 'signupPassword', 'signupPassword2', 'signupButton']) {
+      if (await page.locator('#' + id).count() !== 1) throw new Error(`Élément candidat manquant : ${id}`);
     }
-    if (await page.locator('#signupConcours').count()) throw new Error('Ancien champ concours encore présent.');
-    if (await page.locator('#signupButton').isDisabled()) throw new Error('Formulaire candidat désactivé : configuration Supabase TEST à vérifier.');
-    return 'Nom, e-mail, mot de passe et confirmation présents; aucun champ concours/telephone imposé.';
+    const fields = await page.evaluate(() => ({
+      emailType: document.querySelector('#signupEmail')?.type,
+      passwordType: document.querySelector('#signupPassword')?.type,
+      confirmationType: document.querySelector('#signupPassword2')?.type,
+      phoneFields: document.querySelectorAll('#signupForm input[type="tel"]').length,
+      required: ['signupName', 'signupEmail', 'signupPassword', 'signupPassword2']
+        .every(id => document.querySelector('#' + id)?.required)
+    }));
+    if (fields.emailType !== 'email' || fields.passwordType !== 'password' || fields.confirmationType !== 'password') {
+      throw new Error(`Types de champs inattendus : ${JSON.stringify(fields)}`);
+    }
+    if (fields.phoneFields || !fields.required) throw new Error(`Contrat du formulaire candidat non respecté : ${JSON.stringify(fields)}`);
+    return 'Nom, e-mail, mot de passe et confirmation vérifiés; aucun téléphone; aucune création de compte.';
   });
 
-  await page.locator('#signupName').fill('Candidat test LS-PSYCHOPEDA');
-  await page.locator('#signupEmail').fill(email);
-  await page.locator('#signupPassword').fill(password);
-  await page.locator('#signupPassword2').fill(password);
-  await page.locator('#signupButton').click();
-  await page.getByText(/Compte créé\. Consultez votre boîte e-mail/i).waitFor({ state: 'visible', timeout: 45000 });
-  const signupStatus = await page.locator('#signupStatus').innerText();
-  await page.screenshot({ path: `${out}/confirmation-attendue-mobile.png`, fullPage: true });
-  report.signupStatus = signupStatus;
-  await check('Compte candidat TEST créé et confirmation demandée', async () => signupStatus.includes('Compte créé') ? signupStatus : Promise.reject(new Error(signupStatus)));
-
+  await check('Navigation et affichage mobile de l’espace candidat', () => checkResponsive('candidate mobile'));
+  await page.screenshot({ path: `${out}/espace-candidat-mobile.png`, fullPage: true });
   await page.setViewportSize({ width: 1365, height: 900 });
-  await page.goto(base, { waitUntil: 'networkidle' });
-  await page.screenshot({ path: `${out}/vitrine-desktop.png`, fullPage: true });
-  await check('Vitrine TEST accessible sur ordinateur', async () => {
-    const dims = await page.evaluate(() => ({ width: innerWidth, documentWidth: document.documentElement.scrollWidth }));
-    if (dims.documentWidth > dims.width + 2) throw new Error(`Débordement horizontal: ${JSON.stringify(dims)}`);
-    return JSON.stringify(dims);
-  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await check('Espace candidat sans débordement sur ordinateur', () => checkResponsive('candidate desktop'));
+  await page.screenshot({ path: `${out}/espace-candidat-desktop.png`, fullPage: true });
 
-  report.emailConfirmation = 'À vérifier dans la boîte Gmail connectée; aucun lien de confirmation n’est journalisé dans les artefacts.';
+  if (report.blockedWriteRequests.length) {
+    throw new Error(`Des tentatives réseau d’écriture ont été bloquées : ${report.blockedWriteRequests.length}. Voir le rapport.`);
+  }
+
   report.finishedAt = new Date().toISOString();
   await fs.writeFile(`${out}/report.json`, JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ email, serviceRequestStatus: requestStatus, signupStatus, checks: report.checks }, null, 2));
+  console.log(JSON.stringify(report, null, 2));
 } catch (error) {
   report.errors.push(error.message);
   report.finishedAt = new Date().toISOString();
