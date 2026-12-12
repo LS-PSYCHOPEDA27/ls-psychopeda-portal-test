@@ -19,7 +19,7 @@ export async function handler(event) {
   if (!validated.ok) return json(400, { ok: false, error: validated.error }, headers);
   try {
     const ip = event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || 'unknown';
-    const limit = await rateLimit('diagnostic', `${ip}|${validated.row.phone}`, 5, 3600);
+    const limit = await rateLimit('diagnostic', `${ip}|${validated.row.email}`, 5, 3600);
     if (!limit.allowed) return json(429, { ok: false, error: 'Trop de demandes depuis cet accès. Réessayez plus tard.' }, { ...headers, 'Retry-After': String(limit.retryAfter) });
     const row = { ...validated.row, reference: makeReference() };
     const inserted = await supabaseRequest('candidate_service_requests', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
@@ -37,7 +37,7 @@ export async function handler(event) {
         }
       } else console.error('urgent engine campaign lookup unavailable:',await campaignResult.text());
     }
-    try { const attribution = await supabaseRequest('prospect_attribution_events', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ phone: row.phone, ...validated.attribution }) }); if (!attribution.ok) console.error('prospect attribution event not recorded:', await attribution.text()); } catch (error) { console.error('prospect attribution event unavailable:', error.message); }
+    try { const attribution = await supabaseRequest('prospect_attribution_events', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(row.phone ? { phone: row.phone } : {}), email: row.email, ...validated.attribution }) }); if (!attribution.ok) console.error('prospect attribution event not recorded:', await attribution.text()); } catch (error) { console.error('prospect attribution event unavailable:', error.message); }
     return json(201, { ok: true, reference: row.reference, service: validated.service.label, expected_amount: validated.service.amount, message: 'Demande enregistrée. La Direction doit encore examiner votre dossier. Cette confirmation ne vaut ni inscription validée ni paiement reçu.' }, headers);
   } catch (error) {
     console.error('submit-service-request:', error.message);
