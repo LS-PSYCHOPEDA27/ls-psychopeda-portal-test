@@ -18,7 +18,7 @@ jobs:
       - name: Créer le compte via Supabase Auth TEST
         env:
           SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz
           CANDIDATE_EMAIL: lspsychopeda.contact@gmail.com
         run: |
           set -euo pipefail
