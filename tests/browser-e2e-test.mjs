@@ -135,6 +135,40 @@ try {
     return 'Nom, e-mail, mot de passe et confirmation vérifiés; aucun téléphone; aucune création de compte.';
   });
 
+  await check('Configuration navigateur strictement raccordée à Supabase TEST', async () => {
+    const config = await page.evaluate(() => window.LS_PSYCHOPEDA_CANDIDATE_CONFIG || null);
+    if (!config || config.environment !== 'test' || config.projectRef !== 'efwkgksgpcwjcjbzwtia') {
+      throw new Error(`Configuration inattendue : ${JSON.stringify(config)}`);
+    }
+    if (config.supabaseUrl !== 'https://efwkgksgpcwjcjbzwtia.supabase.co' || !config.publishableKey || config.allowProduction !== false) {
+      throw new Error('URL, clé publishable ou verrou PRODUCTION incorrect.');
+    }
+    return 'Projet TEST exact; URL correspondante; clé publishable présente; accès PRODUCTION interdit.';
+  });
+  await check('Connexion et création de compte activées sans identifiant téléphone', async () => {
+    const state = await page.evaluate(() => ({
+      loginEnabled: !document.querySelector('#loginEmail')?.disabled && !document.querySelector('#loginPassword')?.disabled,
+      signupEnabled: ['signupName','signupEmail','signupPassword','signupPassword2','signupButton'].every(id => !document.getElementById(id)?.disabled),
+      phoneFields: document.querySelectorAll('#loginForm input[type="tel"], #signupForm input[type="tel"]').length
+    }));
+    if (!state.loginEnabled || !state.signupEnabled || state.phoneFields) {
+      throw new Error(`État des formulaires incorrect : ${JSON.stringify(state)}`);
+    }
+    return 'Connexion et création de compte activées; aucun champ téléphone.';
+  });
+  await check('Formulaire de validation OTP e-mail présent', async () => {
+    const state = await page.evaluate(() => ({
+      form: !!document.querySelector('#emailOtpForm'),
+      addressType: document.querySelector('#emailOtpAddress')?.type,
+      codeInputMode: document.querySelector('#emailOtpCode')?.getAttribute('inputmode'),
+      codePattern: document.querySelector('#emailOtpCode')?.getAttribute('pattern'),
+      submit: !!document.querySelector('#emailOtpSubmit')
+    }));
+    if (!state.form || state.addressType !== 'email' || state.codeInputMode !== 'numeric' || state.codePattern !== '[0-9]{6}' || !state.submit) {
+      throw new Error(`Formulaire OTP e-mail incorrect : ${JSON.stringify(state)}`);
+    }
+    return 'Adresse e-mail et code à 6 chiffres; aucune vérification ni soumission effectuée.';
+  });
   await check('Navigation et affichage mobile de l’espace candidat', () => checkResponsive('candidate mobile', 390));
   await page.screenshot({ path: `${out}/espace-candidat-mobile.png`, fullPage: true });
   await page.setViewportSize({ width: 1365, height: 900 });
