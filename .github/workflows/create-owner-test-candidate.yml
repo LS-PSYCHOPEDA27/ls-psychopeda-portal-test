@@ -1,0 +1,36 @@
+name: Créer le compte candidat propriétaire dans Supabase TEST
+
+on:
+  push:
+    branches:
+      - fix/email-only-service-requests
+    paths:
+      - .github/workflows/create-owner-test-candidate.yml
+
+permissions:
+  contents: read
+
+jobs:
+  create-test-account:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Demander le lien de connexion sécurisé Supabase TEST
+        env:
+          SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz
+          CANDIDATE_EMAIL: agnimeladouaikpajb8@gmail.com
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+            --request POST "$SUPABASE_URL/auth/v1/otp" \
+            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            --header "Content-Type: application/json" \
+            --data "{\"email\":\"$CANDIDATE_EMAIL\",\"create_user\":true}")"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "Supabase TEST a refusé la demande de création/connexion (HTTP $status)."
+            cat "$response_file"
+            exit 1
+          fi
+          echo "Demande de lien sécurisé acceptée par Supabase TEST (HTTP $status)."
+          echo "Aucun mot de passe ni jeton de session n'a été affiché dans les logs."
