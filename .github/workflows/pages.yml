@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - fix/github-pages-workflow
+      - auth-email-test
+      - fix/email-only-service-requests
   pull_request:
     branches:
       - main
@@ -34,13 +36,13 @@ jobs:
 
       - name: Vérifier et construire
         env:
-          SUPABASE_ENVIRONMENT: production
-          SUPABASE_PROJECT_REF: gsjuduwnqnrpaxrekiwc
-          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io
-          PUBLIC_SUPABASE_URL: https://gsjuduwnqnrpaxrekiwc.supabase.co
-          PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Yyu8zaFF3o_UIkm7hGzPJg_QYoz6zMg
-          ALLOW_PRODUCTION_PUBLIC_CLIENT: "true"
-          CONFIRM_PRODUCTION_PUBLIC_CLIENT: I_CONFIRM_REAL_CANDIDATES_USE_PRODUCTION
+          SUPABASE_ENVIRONMENT: ${{ github.ref != 'refs/heads/main' && 'test' || 'production' }}
+          SUPABASE_PROJECT_REF: ${{ github.ref != 'refs/heads/main' && 'efwkgksgpcwjcjbzwtia' || 'gsjuduwnqnrpaxrekiwc' }}
+          PUBLIC_SITE_URL: ${{ github.ref != 'refs/heads/main' && 'https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/' || 'https://ls-psychopeda27.github.io' }}
+          PUBLIC_SUPABASE_URL: ${{ github.ref != 'refs/heads/main' && 'https://efwkgksgpcwjcjbzwtia.supabase.co' || 'https://gsjuduwnqnrpaxrekiwc.supabase.co' }}
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ github.ref != 'refs/heads/main' && 'sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz' || 'sb_publishable_Yyu8zaFF3o_UIkm7hGzPJg_QYoz6zMg' }}
+          ALLOW_PRODUCTION_PUBLIC_CLIENT: 'false'
+          CONFIRM_PRODUCTION_PUBLIC_CLIENT: ''
         run: npm run build
 
       - name: Préparer l’artefact GitHub Pages
@@ -50,7 +52,7 @@ jobs:
 
   deploy:
     name: Publier sur GitHub Pages
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/fix/email-only-service-requests' # Déploiement public réservé à la branche TEST.
     needs: build
     runs-on: ubuntu-latest
     environment:

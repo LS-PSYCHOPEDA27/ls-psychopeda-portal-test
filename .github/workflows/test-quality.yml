@@ -1,0 +1,66 @@
+name: Contrôle qualité renforcé — TEST LS-PSYCHOPEDA
+
+on:
+  push:
+    branches:
+      - fix/email-only-service-requests
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: Contrôles techniques et tests automatisés
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Vérifier la configuration du projet
+        shell: bash
+        run: |
+          node -e "const p = require('./package.json'); if (!p.scripts?.build || !p.scripts?.check || !p.scripts?.test) process.exit(1); if (Object.keys(p.dependencies || {}).length || Object.keys(p.devDependencies || {}).length) { console.error('Des dépendances npm sont déclarées : ce workflow doit être adapté à leur installation verrouillée.'); process.exit(1); }"
+          echo "Projet sans dépendances npm externes : les contrôles utilisent les modules natifs de Node.js."
+
+      - name: Vérifier la syntaxe, exécuter les tests et construire le site
+        env:
+          SUPABASE_ENVIRONMENT: test
+          SUPABASE_PROJECT_REF: efwkgksgpcwjcjbzwtia
+          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/
+          PUBLIC_SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz
+          ALLOW_PRODUCTION_PUBLIC_CLIENT: 'false'
+          CONFIRM_PRODUCTION_PUBLIC_CLIENT: ''
+          PUBLIC_PAYMENT_PROOF_BUCKET: payment-proofs
+          PUBLIC_PREMIUM_DOCUMENTS_BUCKET: premium-documents
+        run: npm run build
+
+      - name: Résumer le résultat du contrôle
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Contrôle qualité TEST"
+            echo "- Branche : \`${GITHUB_REF_NAME}\`"
+            echo "- Commit : \`${GITHUB_SHA}\`"
+            echo "- Environnement Supabase : TEST uniquement"
+            echo "- Projet Supabase : \`efwkgksgpcwjcjbzwtia\`"
+            echo "- Node : 22"
+            echo "- Dépendances : aucune dépendance npm externe déclarée"
+            echo "- Contrôle final : npm run build (vérifications syntaxiques, tests automatisés et génération de configuration)"
+            echo "- Statut du job : \`${{ job.status }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

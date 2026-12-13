@@ -18,13 +18,12 @@ export function validatePublicServiceRequest(input = {}) {
   const fullName = clean(input.full_name, 160);
   if (fullName.length < 2) return { ok: false, error: 'Nom et prénom obligatoires.' };
 
-  const digits = clean(input.phone, 30).replace(/\D/g, '');
-  const local = digits.startsWith('225') ? digits.slice(3) : digits;
-  if (!/^(01|05|07)\d{8}$/.test(local)) return { ok: false, error: 'Numéro ivoirien invalide.' };
-  const phone = `+225${local}`;
+  const phoneDigits = clean(input.phone, 30).replace(/\D/g, '');
+  const localPhone = phoneDigits.startsWith('225') ? phoneDigits.slice(3) : phoneDigits;
+  const phone = /^(01|05|07)\d{8}$/.test(localPhone) ? `+225${localPhone}` : null;
 
   const email = clean(input.email, 254).toLowerCase();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Adresse e-mail invalide.' };
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Une adresse e-mail valide est obligatoire.' };
 
   const pathway = clean(input.pathway, 120);
   const targetExam = clean(input.target_exam, 160);
@@ -44,8 +43,8 @@ export function validatePublicServiceRequest(input = {}) {
   return { ok: true, row: {
     service_type: serviceType,
     full_name: fullName,
-    phone,
-    email: email || null,
+    ...(phone ? { phone } : {}),
+    email,
     pathway: pathway || null,
     target_exam: targetExam || null,
     expected_amount: service.amount,

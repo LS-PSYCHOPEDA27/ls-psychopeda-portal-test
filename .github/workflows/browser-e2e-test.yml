@@ -1,0 +1,53 @@
+name: Recette navigateur gratuite — TEST LS-PSYCHOPEDA
+
+on:
+  push:
+    branches:
+      - fix/email-only-service-requests
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-e2e-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  browser-e2e:
+    name: Parcours navigateur TEST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt TEST
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer Playwright hors du projet
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ls-psychopeda-e2e"
+          npm install --prefix "$RUNNER_TEMP/ls-psychopeda-e2e" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/ls-psychopeda-e2e/node_modules/.bin/playwright" install --with-deps chromium
+          cp tests/browser-e2e-test.mjs "$RUNNER_TEMP/ls-psychopeda-e2e/run.mjs"
+
+      - name: Exécuter la recette navigateur sur TEST uniquement
+        env:
+          TEST_SITE_URL: https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/
+          E2E_OUTPUT: e2e-output
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: node "$RUNNER_TEMP/ls-psychopeda-e2e/run.mjs"
+
+      - name: Publier les captures et le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ls-psychopeda-test-browser-${{ github.run_id }}
+          path: e2e-output/
+          if-no-files-found: warn
+          retention-days: 7

@@ -30,7 +30,10 @@ test('course documents are loaded through RLS and signed URLs', () => {
 
 test('candidate portal no longer queries absent generation tables or columns', () => {
   assert.doesNotMatch(js, /from\(['\"]candidate_pre_registrations['\"]\)|select\([^)]*candidate_code/);
-  assert.match(js, /activate-candidate-account/); assert.match(js, /auth\.signUp/); assert.match(js, /auth\.verifyOtp/); assert.match(js, /activate-candidate-account/);
+  assert.match(js, /auth\.signUp/); assert.match(js, /signInWithPassword/); assert.match(js, /emailRedirectTo/);
+  assert.match(js, /auth\.resend/); assert.match(js, /resetPasswordForEmail/); assert.match(js, /auth\.updateUser/);
+  assert.match(js, /auth\.verifyOtp\(\{email,token,type:'email'\}/);
+  assert.doesNotMatch(js, /signInWithOtp|type:\s*['\"]sms['\"]/);
 });
 
 test('le tableau de bord admin est réellement affichable et charge sa file', () => {
@@ -70,21 +73,29 @@ test('les fonctions validées sont isolées dans le répertoire Netlify publié'
   assert.match(config, /functions = "netlify\/functions"/);
 });
 
-test('création de compte protégée par préinscription et vérification OTP', () => {
-  assert.match(html, /id="signupPhone"[^>]*disabled/);
+test('création de compte par e-mail, confirmation et récupération du mot de passe', () => {
+  assert.match(html, /id="signupName"[^>]*disabled/);
+  assert.match(html, /id="signupEmail"[^>]*disabled/);
+  assert.doesNotMatch(html, /id="signupConcours"/);
   assert.match(html, /id="signupPassword"[^>]*disabled/);
   assert.match(html, /id="signupButton"[^>]*disabled/);
-  assert.match(html, /id="otpPanel"/);
-  assert.match(js, /auth\.signUp/);
-  assert.match(js, /auth\.verifyOtp/);
-  assert.match(js, /activate-candidate-account/);
+  assert.match(html, /id="resendConfirmationButton"/);
+  assert.match(html, /id="passwordRecoveryForm"/);
+  assert.match(html, /id="loginEmail"/);
+  assert.match(js, /auth\.signUp\(\{email,password/);
+  assert.match(js, /auth\.signInWithPassword\(\{email,password/);
+  assert.match(js, /auth\.resend\(\{type:'signup'/);
+  assert.match(js, /resetPasswordForEmail/);
+  assert.match(js, /auth\.updateUser\(\{password\}/);
+  assert.match(js, /auth\.verifyOtp\(\{email,token,type:'email'\}/);
+  assert.doesNotMatch(js, /signInWithOtp|type:\s*['\"]sms['\"]/);
   assert.match(js, /allowedProduction/);
 });
 
 test('la vitrine propose une demande publique explicite sans prétendre créer un compte', () => {
   const storefront = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   const js = readFileSync(new URL('../site/public-service-request.js', import.meta.url), 'utf8');
-  for (const id of ['publicServiceRequestForm','publicServiceType','publicFullName','publicPhone','publicConsent','publicLeadSource']) assert.match(storefront, new RegExp(`id=\"${id}\"`));
+  for (const id of ['publicServiceRequestForm','publicServiceType','publicFullName','publicEmail','publicConsent','publicLeadSource']) assert.match(storefront, new RegExp(`id=\"${id}\"`));
   assert.match(js, /submit-service-request/);
   assert.match(js, /Aucun paiement ni compte n’est confirmé/);
 });
