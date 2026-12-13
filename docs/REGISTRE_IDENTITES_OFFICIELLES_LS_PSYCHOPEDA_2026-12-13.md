@@ -39,3 +39,13 @@ Date de référence : 13 décembre 2026.
 - Le compte de recette candidat doit être celui du propriétaire `agnimeladouaikpajb8@gmail.com`, dans l'environnement TEST, après création/confirmation et vérification des droits compatibles avec son double usage administrateur/candidat.
 - Ne jamais confondre une inscription de test avec une inscription réelle.
 - TEST validé d'abord, PRODUCTION ensuite, inscriptions seulement sur décision du propriétaire.
+
+
+## Mise à jour après création du compte propriétaire candidat — 13 décembre 2026, 06:34 UTC
+
+- Supabase TEST : le compte Auth `agnimeladouaikpajb8@gmail.com` a été créé avec l'identifiant `b77d51ea-f886-4dd5-af5b-eb941f4bc173`.
+- Le profil correspondant existe et porte actuellement le rôle technique `candidate`, ce qui permet de commencer la recette du parcours candidat. Le rôle de production n'a pas été modifié.
+- L'adresse n'est pas encore confirmée (`email_confirmed_at = null`). Les journaux Auth enregistrent une demande de confirmation acceptée (HTTP 200) et un événement `mail.send` vers cette adresse depuis le sender Supabase par défaut. Cela ne constitue pas une preuve de réception dans la boîte Gmail.
+- Le propriétaire doit ouvrir le message de confirmation dans sa boîte de réception ou ses courriers indésirables. Après confirmation, la connexion devra être testée avec un mot de passe défini par le propriétaire.
+- Le workflow GitHub temporaire de création a été supprimé après exécution. Aucun mot de passe ni jeton de session n'a été stocké dans le dépôt.
+- Aucun envoi Resend administratif, aucune demande publique et aucune inscription réelle n'ont été lancés.
