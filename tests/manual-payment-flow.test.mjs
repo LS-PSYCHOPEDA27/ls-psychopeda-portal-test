@@ -32,7 +32,8 @@ test('candidate portal no longer queries absent generation tables or columns', (
   assert.doesNotMatch(js, /from\(['\"]candidate_pre_registrations['\"]\)|select\([^)]*candidate_code/);
   assert.match(js, /auth\.signUp/); assert.match(js, /signInWithPassword/); assert.match(js, /emailRedirectTo/);
   assert.match(js, /auth\.resend/); assert.match(js, /resetPasswordForEmail/); assert.match(js, /auth\.updateUser/);
-  assert.match(js, /auth\.verifyOtp\(\{email,token,type:'email'\}/);\n  assert.doesNotMatch(js, /signInWithOtp|type:\s*['\"]sms['\"]/);
+  assert.match(js, /auth\.verifyOtp\(\{email,token,type:'email'\}/);
+  assert.doesNotMatch(js, /signInWithOtp|type:\s*['\"]sms['\"]/);
 });
 
 test('le tableau de bord admin est réellement affichable et charge sa file', () => {
@@ -86,7 +87,8 @@ test('création de compte par e-mail, confirmation et récupération du mot de p
   assert.match(js, /auth\.resend\(\{type:'signup'/);
   assert.match(js, /resetPasswordForEmail/);
   assert.match(js, /auth\.updateUser\(\{password\}/);
-  assert.match(js, /auth\.verifyOtp\(\{email,token,type:'email'\}/);\n  assert.doesNotMatch(js, /signInWithOtp|type:\s*['\"]sms['\"]/);
+  assert.match(js, /auth\.verifyOtp\(\{email,token,type:'email'\}/);
+  assert.doesNotMatch(js, /signInWithOtp|type:\s*['\"]sms['\"]/);
   assert.match(js, /allowedProduction/);
 });
 
