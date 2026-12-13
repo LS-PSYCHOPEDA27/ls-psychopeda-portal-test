@@ -1,0 +1,37 @@
+name: Créer le compte candidat de recette TEST
+
+on:
+  push:
+    branches:
+      - fix/email-only-service-requests
+    paths:
+      - .github/workflows/create-test-candidate.yml
+
+permissions:
+  contents: read
+
+jobs:
+  create-test-candidate:
+    name: Création contrôlée du compte candidat TEST
+    runs-on: ubuntu-latest
+    steps:
+      - name: Créer le compte via Supabase Auth TEST
+        env:
+          SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+          CANDIDATE_EMAIL: lspsychopeda.contact@gmail.com
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_PUBLISHABLE_KEY}" ]; then
+            echo "::error::Le secret SUPABASE_TEST_PUBLISHABLE_KEY manque dans le dépôt TEST."
+            exit 1
+          fi
+          PASSWORD="$(openssl rand -hex 32)"
+          RESPONSE="$(curl --silent --show-error --fail-with-body \
+            -X POST "${SUPABASE_URL}/auth/v1/signup" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Content-Type: application/json" \
+            --data "$(jq -n --arg email "${CANDIDATE_EMAIL}" --arg password "${PASSWORD}" '{email:$email,password:$password,data:{full_name:"Candidat de test LS-PSYCHOPEDA"}}')")"
+          echo "${RESPONSE}" | jq -e '.user.id and (.user.email | ascii_downcase == "lspsychopeda.contact@gmail.com")' >/dev/null
+          echo "Compte candidat TEST créé. Un e-mail de confirmation a été demandé à Supabase Auth."
+          echo "Aucun mot de passe n'est affiché ni conservé dans les journaux."
