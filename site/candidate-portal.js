@@ -312,6 +312,30 @@ $('resendConfirmationButton').addEventListener('click',async()=>{
   catch(error){status('signupStatus',authErrorMessage(error),'error');}
   finally{button.disabled=false;}
 });
+$('emailOtpForm')?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  status('emailOtpStatus');
+  if(!client){status('emailOtpStatus','Service de confirmation indisponible.','error');return;}
+  const email=$('emailOtpAddress').value.trim().toLowerCase();
+  const token=$('emailOtpCode').value.trim();
+  if(!/^\\S+@\\S+\\.\\S+$/.test(email)||!/^\\d{6}$/.test(token)){
+    status('emailOtpStatus','Saisissez une adresse e-mail valide et le code à 6 chiffres.','error');return;
+  }
+  const button=$('emailOtpSubmit');button.disabled=true;
+  try{
+    const {data,error}=await client.auth.verifyOtp({email,token,type:'email'});
+    if(error)throw error;
+    $('emailOtpCode').value='';
+    if(data?.user){
+      status('emailOtpStatus','Adresse e-mail confirmée. Votre compte est activé.','ok');
+      await loadDashboard(data.user);
+    }else{
+      status('emailOtpStatus','Code accepté, mais aucune session utilisateur n’a été retournée. Reconnectez-vous avec votre adresse et votre mot de passe.','ok');
+    }
+  }catch(error){
+    status('emailOtpStatus',authErrorMessage(error),'error');
+  }finally{button.disabled=false;}
+});
 $('loginForm').addEventListener('submit',async event=>{
   event.preventDefault();status('loginStatus');
   if(!client){status('loginStatus','Service de connexion indisponible.','error');return;}
