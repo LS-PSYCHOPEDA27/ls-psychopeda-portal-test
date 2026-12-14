@@ -19,7 +19,7 @@ Deno.serve(async(req:Request)=>{
  const h=headers(origin);if(req.method==="OPTIONS")return new Response(null,{status:204,headers:h});if(req.method!=="POST")return reply(405,{ok:false,error:"Méthode non autorisée."},h);
  try{
   if(!BASE.startsWith("https://"))throw new Error("PROJECT_URL_UNAVAILABLE");
-  const token=(req.headers.get("authorization")??"").match(/^Bearer\\s+(.+)$/i)?.[1];if(!token)return reply(401,{ok:false,error:"Session e-mail vérifiée requise."},h);
+  const token=(req.headers.get("authorization")??"").match(/^Bearer\s+(.+)$/i)?.[1];if(!token)return reply(401,{ok:false,error:"Session e-mail vérifiée requise."},h);
   const user=await authUser(token);
   if(!user?.id||!UUID.test(user.id)||!user.email_confirmed_at||typeof user.email!=="string")return reply(403,{ok:false,error:"Vérifiez votre adresse e-mail avant de poursuivre."},h);
   const email=user.email.trim().toLowerCase();
