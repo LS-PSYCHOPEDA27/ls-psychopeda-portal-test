@@ -30,6 +30,11 @@ if ((allowedTest || allowedProduction)
 }
 
 const $ = (id) => document.getElementById(id);
+const candidateEdgeBase = String(integration?.supabaseUrl || '').replace(/\/$/, '');
+function candidateEdgeUrl(name) { return `${candidateEdgeBase}/functions/v1/${name}`; }
+function candidateEdgeHeaders(token) {
+  return { apikey: integration?.publishableKey || '', Authorization: `Bearer ${token || ''}` };
+}
 let currentUser = null;
 let diagnosticRequestId = null;
 let candidateServiceRequests = [];
@@ -399,7 +404,7 @@ async function loadCandidateServiceRequests() {
   const select=$('manualServiceRequest');select.replaceChildren(new Option('Chargement…',''));
   candidateServiceRequests=[];
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/candidate-list-service-requests',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await fetch(candidateEdgeUrl('candidate-list-service-requests'),{headers:candidateEdgeHeaders(data.session?.access_token)});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok){select.replaceChildren(new Option('Demandes indisponibles',''));return;}
   candidateServiceRequests=result.requests||[];
@@ -589,7 +594,7 @@ async function loadAdminServiceRequests() {
   if (!client || !currentUser) return;
   const box = $('adminServiceRequestList'); box.replaceChildren(node('p','empty','Chargement des demandes…'));
   const { data } = await client.auth.getSession();
-  const response = await fetch('/.netlify/functions/admin-list-service-requests', { headers:{ Authorization:`Bearer ${data.session?.access_token || ''}` } });
+  const response = await fetch(candidateEdgeUrl('admin-list-service-requests'), { headers:candidateEdgeHeaders(data.session?.access_token) });
   const result = await response.json().catch(()=>({}));
   box.replaceChildren();
   if (!response.ok || !result.ok) { box.append(node('p','empty',result.error || 'Accès administrateur refusé.')); return; }
@@ -614,7 +619,7 @@ async function loadAdminServiceRequests() {
           let deliverableNote='';
           if(nextStatus==='completed'){deliverableNote=window.prompt('Décrivez le livrable effectivement remis au candidat (minimum 5 caractères) :')||'';if(deliverableNote.trim().length<5){action.disabled=false;return;}}
           const {data:session}=await client.auth.getSession();
-          const r=await fetch('/.netlify/functions/admin-update-service-request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:request.id,request_status:nextStatus,deliverable_note:deliverableNote})});
+          const r=await fetch(candidateEdgeUrl('admin-update-service-request'),{method:'POST',headers:{'Content-Type':'application/json',...candidateEdgeHeaders(session.session?.access_token)},body:JSON.stringify({request_id:request.id,request_status:nextStatus,deliverable_note:deliverableNote})});
           const out=await r.json().catch(()=>({}));
           if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Mise à jour indisponible. Vérifiez que la migration locale a été appliquée en TEST.','error');action.disabled=false;return;}
           status('adminPaymentStatus',nextStatus==='completed'?'Demande clôturée après enregistrement du livrable remis.':'Statut de la demande mis à jour.','ok'); await loadAdminServiceRequests();
