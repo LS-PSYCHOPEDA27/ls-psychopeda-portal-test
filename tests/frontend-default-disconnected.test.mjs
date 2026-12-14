@@ -50,3 +50,23 @@ test('public HTML begins with a doctype and contains no internal development ban
   assert.match(storefront, /data-select-service="plan_cadenas"/);
   assert.match(storefront, /data-select-service="moteur_urgence"/);
 });
+
+test('candidate account authentication is email-only and uses confirmation links', () => {
+  assert.match(portal, /client\.auth\.signUp\(\{\s*email,/);
+  assert.match(portal, /emailRedirectTo:\s*window\.location\.origin\s*\+\s*window\.location\.pathname/);
+  assert.match(portal, /client\.auth\.signInWithPassword\(\{\s*email,/);
+  assert.match(portal, /client\.auth\.resend\(\{\s*type:\s*['"]signup['"]/);
+  assert.doesNotMatch(portal, /signInWithOtp|verifyOtp|pendingSignupPhone|signupPhone|loginPhone|type:\s*['"]sms['"]/);
+  assert.match(portal, /functions\/v1\/activate-candidate-account/);
+  assert.match(storefront, /id="loginEmail"/);
+  assert.match(storefront, /id="signupEmail"/);
+  assert.doesNotMatch(storefront, /id="loginPhone"|id="signupPhone"|otpPanel|Code SMS/);
+});
+
+test('TEST Pages workflow can only build against Supabase TEST', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /SUPABASE_ENVIRONMENT:\s*test/);
+  assert.match(workflow, /SUPABASE_PROJECT_REF:\s*efwkgksgpcwjcjbzwtia/);
+  assert.match(workflow, /https:\/\/efwkgksgpcwjcjbzwtia\.supabase\.co/);
+  assert.doesNotMatch(workflow, /SUPABASE_ENVIRONMENT:\s*production|gsjuduwnqnrpaxrekiwc|ALLOW_PRODUCTION_PUBLIC_CLIENT/);
+});
