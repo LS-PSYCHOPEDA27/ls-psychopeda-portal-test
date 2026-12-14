@@ -26,8 +26,8 @@
     const payload = {
       service_type: $('publicServiceType').value,
       full_name: $('publicFullName').value,
-      phone: $('publicPhone').value,
-      email: $('publicEmail').value,
+      phone: $('publicPhone').value.trim(),
+      email: $('publicEmail').value.trim(),
       pathway: $('publicPathway').value,
       target_exam: $('publicTargetExam').value,
       diploma: $('publicDiploma').value,
@@ -45,8 +45,16 @@
     button.disabled = true;
     button.textContent = 'Transmission…';
     try {
-      const response = await fetch('/.netlify/functions/submit-service-request', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      const config = window.LS_PSYCHOPEDA_CANDIDATE_CONFIG ?? {};
+      const projectUrl = String(config.supabaseUrl || '').replace(/\/$/, '');
+      if (config.environment !== 'test' || config.projectRef !== 'efwkgksgpcwjcjbzwtia' ||
+          projectUrl !== 'https://efwkgksgpcwjcjbzwtia.supabase.co' || !config.publishableKey) {
+        throw new Error('Le service de préinscription TEST n’est pas encore configuré.');
+      }
+      const response = await fetch(`${projectUrl}/functions/v1/submit-service-request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: config.publishableKey },
+        body: JSON.stringify(payload)
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || 'Envoi impossible.');
