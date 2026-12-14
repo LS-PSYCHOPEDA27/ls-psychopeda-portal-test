@@ -302,7 +302,7 @@ $('signupForm').addEventListener('submit', async (event) => {
   const email = $('signupEmail').value.trim().toLowerCase();
   const password = $('signupPassword').value;
   const confirm = $('signupPassword2').value;
-  if (name.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 10 || password !== confirm) {
+  if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10 || password !== confirm) {
     status('signupStatus', 'Vérifiez votre nom, votre adresse e-mail et vos deux mots de passe (10 caractères minimum).', 'error');
     return;
   }
@@ -364,7 +364,7 @@ $('loginForm').addEventListener('submit', async (event) => {
     return;
   }
   const email = $('loginEmail').value.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     status('loginStatus', 'Saisissez une adresse e-mail valide.', 'error');
     return;
   }
