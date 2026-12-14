@@ -79,3 +79,12 @@ test('candidate activation requires confirmed email and reconciles profile from 
   assert.match(activation, /concours:\s*preregistration\.target_exam\s*\|\|\s*preregistration\.pathway/);
   assert.doesNotMatch(activation, /phone_confirmed_at|normalizeCiPhone|Vérifiez d’abord votre numéro/);
 });
+
+test('les huit services candidats utilisent les Edge Functions Supabase et jamais Netlify', () => {
+  const names = ['candidate-list-homework','candidate-list-payment-adjustments','candidate-list-support-tickets','candidate-list-videos','candidate-reply-support-ticket','candidate-request-payment-adjustment','candidate-submit-homework','submit-support-ticket'];
+  for (const name of names) {
+    assert.match(portal, new RegExp('\\/functions\\/v1\\/' + name));
+  }
+  assert.doesNotMatch(portal, /\\/\\.netlify\\/functions\\/(candidate-list-homework|candidate-list-payment-adjustments|candidate-list-support-tickets|candidate-list-videos|candidate-reply-support-ticket|candidate-request-payment-adjustment|candidate-submit-homework|submit-support-ticket)/);
+  assert.match(portal, /apikey:\\s*integration\\.publishableKey/);
+});
