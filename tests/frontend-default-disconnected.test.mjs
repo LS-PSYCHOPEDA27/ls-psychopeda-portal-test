@@ -58,7 +58,7 @@ test('candidate account authentication is email-only and uses confirmation links
   assert.match(portal, /emailRedirectTo:\s*window\.location\.origin\s*\+\s*window\.location\.pathname/);
   assert.match(portal, /client\.auth\.signInWithPassword\(\{\s*email,/);
   assert.match(portal, /client\.auth\.resend\(\{\s*type:\s*['"]signup['"]/);
-  assert.equal(names.some(name => portal.includes('/.netlify/functions/' + name)), false);
+  assert.doesNotMatch(portal, /signInWithOtp|verifyOtp|pendingSignupPhone|signupPhone|loginPhone|type:\s*['"]sms['"]/);
   assert.match(portal, /functions\/v1\/activate-candidate-account/);
   assert.match(candidatePage, /id="loginEmail"/);
   assert.match(candidatePage, /id="signupEmail"/);
@@ -86,5 +86,5 @@ test('les huit services candidats utilisent les Edge Functions Supabase et jamai
     assert.match(portal, new RegExp('\\/functions\\/v1\\/' + name));
   }
   assert.equal(names.some(name => portal.includes('/.netlify/functions/' + name)), false);
-  assert.match(portal, /apikey:\\s*integration\\.publishableKey/);
+  assert.ok(portal.includes('apikey:integration.publishableKey'));
 });
