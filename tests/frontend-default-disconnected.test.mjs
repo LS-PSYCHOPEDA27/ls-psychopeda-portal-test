@@ -6,6 +6,7 @@ const portal = readFileSync(new URL('../site/candidate-portal.js', import.meta.u
 const storefront = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const exercises = readFileSync(new URL('../site/public-exercises.js', import.meta.url), 'utf8');
 const builder = readFileSync(new URL('../scripts/candidate-config-builder.mjs', import.meta.url), 'utf8');
+const activation = readFileSync(new URL('../netlify/functions/activate-candidate-account.mjs', import.meta.url), 'utf8');
 
 test('candidate portal has no production API URL or publishable key embedded', () => {
   for (const source of [portal, storefront, exercises]) {
@@ -69,4 +70,11 @@ test('TEST Pages workflow can only build against Supabase TEST', () => {
   assert.match(workflow, /SUPABASE_PROJECT_REF:\s*efwkgksgpcwjcjbzwtia/);
   assert.match(workflow, /https:\/\/efwkgksgpcwjcjbzwtia\.supabase\.co/);
   assert.doesNotMatch(workflow, /SUPABASE_ENVIRONMENT:\s*production|gsjuduwnqnrpaxrekiwc|ALLOW_PRODUCTION_PUBLIC_CLIENT/);
+});
+
+test('candidate activation requires confirmed email and reconciles profile from pre-registration', () => {
+  assert.match(activation, /email_confirmed_at/);
+  assert.match(activation, /email=eq\.\$\{encodeURIComponent\(email\)\}/);
+  assert.match(activation, /concours:\s*preregistration\.target_exam\s*\|\|\s*preregistration\.pathway/);
+  assert.doesNotMatch(activation, /phone_confirmed_at|normalizeCiPhone|Vérifiez d’abord votre numéro/);
 });
