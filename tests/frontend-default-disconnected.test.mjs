@@ -85,6 +85,6 @@ test('les huit services candidats utilisent les Edge Functions Supabase et jamai
   for (const name of names) {
     assert.match(portal, new RegExp('\\/functions\\/v1\\/' + name));
   }
-  assert.doesNotMatch(portal, /\\/\\.netlify\\/functions\\/(candidate-list-homework|candidate-list-payment-adjustments|candidate-list-support-tickets|candidate-list-videos|candidate-reply-support-ticket|candidate-request-payment-adjustment|candidate-submit-homework|submit-support-ticket)/);
+  assert.equal(names.some(name => portal.includes('/.netlify/functions/' + name)), false);
   assert.match(portal, /apikey:\\s*integration\\.publishableKey/);
 });
