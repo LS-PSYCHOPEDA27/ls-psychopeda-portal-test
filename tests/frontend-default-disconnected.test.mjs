@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const portal = readFileSync(new URL('../site/candidate-portal.js', import.meta.url), 'utf8');
 const storefront = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+const candidatePage = readFileSync(new URL('../site/espace-candidat.html', import.meta.url), 'utf8');
 const exercises = readFileSync(new URL('../site/public-exercises.js', import.meta.url), 'utf8');
 const builder = readFileSync(new URL('../scripts/candidate-config-builder.mjs', import.meta.url), 'utf8');
 const activation = readFileSync(new URL('../netlify/functions/activate-candidate-account.mjs', import.meta.url), 'utf8');
@@ -59,9 +60,9 @@ test('candidate account authentication is email-only and uses confirmation links
   assert.match(portal, /client\.auth\.resend\(\{\s*type:\s*['"]signup['"]/);
   assert.doesNotMatch(portal, /signInWithOtp|verifyOtp|pendingSignupPhone|signupPhone|loginPhone|type:\s*['"]sms['"]/);
   assert.match(portal, /functions\/v1\/activate-candidate-account/);
-  assert.match(storefront, /id="loginEmail"/);
-  assert.match(storefront, /id="signupEmail"/);
-  assert.doesNotMatch(storefront, /id="loginPhone"|id="signupPhone"|otpPanel|Code SMS/);
+  assert.match(candidatePage, /id="loginEmail"/);
+  assert.match(candidatePage, /id="signupEmail"/);
+  assert.doesNotMatch(candidatePage, /id="loginPhone"|id="signupPhone"|otpPanel|Code SMS/);
 });
 
 test('TEST Pages workflow can only build against Supabase TEST', () => {
