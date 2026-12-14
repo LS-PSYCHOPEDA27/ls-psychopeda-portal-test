@@ -314,13 +314,13 @@ footer{color:#a0a8b2}
 <section class="pricing-note" id="demande-inscription" aria-labelledby="publicRequestTitle">
   <p class="eyebrow">ORIENTATION &amp; PRÉINSCRIPTION</p>
   <h2 id="publicRequestTitle">Demandez votre accompagnement</h2>
-  <p>Choisissez votre prestation, renseignez votre profil et transmettez votre demande. La Direction l’examinera et vous communiquera les prochaines étapes. L’envoi de ce formulaire ne crée pas encore un compte candidat et ne confirme aucun paiement ni validation du dossier.</p>
+  <p>Choisissez votre prestation, renseignez votre profil et transmettez votre demande. La Direction l’examinera et vous communiquera les prochaines étapes. L’envoi de ce formulaire ne crée pas encore un compte candidat et ne confirme aucun paiement ni validation du dossier. Cette demande n’est pas obligatoire pour créer un compte candidat par e-mail.</p>
   <form id="publicServiceRequestForm">
     <div class="form-grid">
       <div><label for="publicServiceType">Votre demande</label><select id="publicServiceType" required><option value="registration">Demande d’inscription — 2 000 F CFA</option><option value="plan_cadenas">PLAN-CADENAS — 1 000 F CFA</option><option value="premium_guide">Guide Premium — 5 000 F CFA</option><option value="moteur_urgence">Moteur d’urgence — 1 000 F CFA (15 places offertes sous réserve)</option><option value="coffre_fort">Coffre-fort Premium — 1 000 F CFA</option></select></div>
       <div><label for="publicFullName">Nom et prénoms</label><input id="publicFullName" maxlength="160" required autocomplete="name"></div>
-      <div><label for="publicPhone">Téléphone WhatsApp</label><input id="publicPhone" type="tel" placeholder="07 00 00 00 00" required autocomplete="tel"></div>
-      <div><label for="publicEmail">E-mail (facultatif)</label><input id="publicEmail" type="email" maxlength="254" autocomplete="email"></div>
+      <div><label for="publicPhone">Téléphone WhatsApp (facultatif)</label><input id="publicPhone" type="tel" placeholder="Facultatif" autocomplete="tel"></div>
+      <div><label for="publicEmail">E-mail obligatoire</label><input id="publicEmail" type="email" maxlength="254" required autocomplete="email"></div>
       <div><label for="publicLeadSource">Comment avez-vous connu LS-PSYCHOPEDA ?</label><select id="publicLeadSource" required><option value="">Sélectionner</option><option value="FACEBOOK">Facebook</option><option value="YOUTUBE">YouTube</option><option value="WHATSAPP">WhatsApp</option><option value="SMS">SMS</option><option value="EMAIL">E-mail</option><option value="SITE_WEB">Site internet</option><option value="PARRAINAGE">Parrainage</option><option value="AUTRE">Autre</option></select></div>
       <div id="publicLeadSourceDetailWrap" class="hidden"><label for="publicLeadSourceDetail">Précisez la source</label><input id="publicLeadSourceDetail" maxlength="160"></div>
       <div><label for="publicPathway">Votre profil / parcours</label><select id="publicPathway"><option value="">Sélectionner</option><option>INFAS</option><option>CAFOP</option><option>Concours direct</option><option>Concours professionnel</option><option>Autre</option></select></div>

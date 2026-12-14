@@ -1,4 +1,4 @@
-import { json, cors, supabaseRequest, normalizeCiPhone } from '../shared/payment-core.mjs';
+import { json, cors, supabaseRequest } from '../shared/payment-core.mjs';
 import { UUID_PATTERN } from '../shared/manual-payment-contract.mjs';
 
 export async function handler(event) {
@@ -16,28 +16,39 @@ export async function handler(event) {
     const who = await fetch(`${base}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
     if (!who.ok) return json(401, { ok: false, error: 'Session invalide.' }, headers);
     const user = await who.json();
-    if (!user?.id || !UUID_PATTERN.test(user.id) || !user.phone_confirmed_at) {
-      return json(403, { ok: false, error: 'Vérifiez d’abord votre numéro par le code SMS.' }, headers);
+    if (!user?.id || !UUID_PATTERN.test(user.id) || !user.email_confirmed_at || typeof user.email !== 'string') {
+      return json(403, { ok: false, error: 'Vérifiez d’abord votre adresse e-mail.' }, headers);
     }
-    const phone = normalizeCiPhone(user.phone);
+    const email = user.email.trim().toLowerCase();
 
-    const existingProfileRes = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,role,display_name,phone&limit=1`);
+    const existingProfileRes = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,role,display_name,email,concours&limit=1`);
     if (!existingProfileRes.ok) throw new Error('PROFILE_LOOKUP_FAILED');
     const existingProfile = (await existingProfileRes.json())[0];
     if (existingProfile && existingProfile.role !== 'candidate') return json(403, { ok: false, error: 'Ce compte n’est pas un compte candidat.' }, headers);
-    if (existingProfile) { let profilePhone; try { profilePhone=normalizeCiPhone(existingProfile.phone); } catch { return json(409,{ok:false,error:'Le téléphone du profil doit être corrigé par la Direction.'},headers); } if(profilePhone!==phone)return json(403,{ok:false,error:'Le téléphone du profil ne correspond pas au numéro vérifié.'},headers); }
+    
 
-    const requestRes = await supabaseRequest(`candidate_service_requests?service_type=eq.registration&phone=eq.${encodeURIComponent(phone)}&request_status=in.(received,in_review,completed)&select=id,full_name,phone,pathway,target_exam,created_at&order=created_at.desc&limit=1`);
+    const requestRes = await supabaseRequest(`candidate_service_requests?service_type=eq.registration&email=eq.${encodeURIComponent(email)}&request_status=in.(received,in_review,completed)&select=id,full_name,email,phone,pathway,target_exam,created_at&order=created_at.desc&limit=1`);
     if (!requestRes.ok) throw new Error('PREREGISTRATION_LOOKUP_FAILED');
     const preregistration = (await requestRes.json())[0];
-    if (!preregistration) return json(403, { ok: false, error: 'Aucune demande d’inscription préalable ne correspond à ce numéro. Contactez la Direction.' }, headers);
+    if (!preregistration) return json(403, { ok: false, error: 'Aucune demande d’inscription préalable ne correspond à cette adresse e-mail. Contactez la Direction.' }, headers);
 
     if (!existingProfile) {
       const profileInsert = await supabaseRequest('profiles', {
         method: 'POST', headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ id: user.id, role: 'candidate', display_name: preregistration.full_name, phone, access_mode: 'active' })
+        body: JSON.stringify({ id: user.id, email, role: 'candidate', display_name: preregistration.full_name, concours: preregistration.target_exam || preregistration.pathway || null, phone: preregistration.phone || null, access_mode: 'active' })
       });
       if (!profileInsert.ok) { console.error('activate-candidate-account profile:', await profileInsert.text()); throw new Error('PROFILE_CREATE_FAILED'); }
+    } else {
+      const profilePatch = {};
+      if (!existingProfile.email) profilePatch.email = email;
+      if (!existingProfile.concours) profilePatch.concours = preregistration.target_exam || preregistration.pathway || null;
+      if (!existingProfile.display_name) profilePatch.display_name = preregistration.full_name;
+      if (Object.keys(profilePatch).length) {
+        const updated = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}`, {
+          method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(profilePatch)
+        });
+        if (!updated.ok) throw new Error('PROFILE_UPDATE_FAILED');
+      }
     }
 
     const formation = String(preregistration.target_exam || preregistration.pathway || 'Formation à confirmer').trim().slice(0,160);

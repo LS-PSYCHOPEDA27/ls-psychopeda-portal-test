@@ -30,6 +30,11 @@ if ((allowedTest || allowedProduction)
 }
 
 const $ = (id) => document.getElementById(id);
+const candidateEdgeBase = String(integration?.supabaseUrl || '').replace(/\/$/, '');
+function candidateEdgeUrl(name) { return `${candidateEdgeBase}/functions/v1/${name}`; }
+function candidateEdgeHeaders(token) {
+  return { apikey: integration?.publishableKey || '', Authorization: `Bearer ${token || ''}` };
+}
 let currentUser = null;
 let diagnosticRequestId = null;
 let candidateServiceRequests = [];
@@ -82,7 +87,7 @@ async function loadDashboard(user) {
   status('dashboardStatus', 'Lecture de votre dossier et de vos informations…');
 
   const [profileResult, paymentsResult, inscriptionResult, coursesResult] = await Promise.all([
-    client.from('profiles').select('id,display_name,phone,concours,role,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
+    client.from('profiles').select('id,email,display_name,phone,concours,role,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
     client.from('payments').select('id,amount,method,reference,status,payment_type,inscription_id,service_request_id,created_at,verified_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
     client.from('inscriptions').select('id,formation,status,approved_at,created_at,tuition_due,registration_fee').eq('user_id', user.id).order('created_at', { ascending: false }),
     client.from('courses').select('id,subject,formation,title,description,access_level,created_at').eq('is_published', true).order('created_at', { ascending: false }).limit(50)
@@ -101,7 +106,7 @@ async function loadDashboard(user) {
   }
 
   $('welcomeTitle').textContent = `Bienvenue, ${profile.display_name || 'candidat'}`;
-  $('welcomeSub').textContent = profile.phone ? `Téléphone du compte : ${profile.phone}` : 'Compte candidat connecté.';
+  $('welcomeSub').textContent = profile.email ? `Adresse e-mail : ${profile.email}` : 'Compte candidat connecté.';
   $('candidateCode').textContent = 'À attribuer par la Direction';
   $('candidateCourse').textContent = profile.concours || 'À confirmer par la Direction';
   $('adminTabButton').classList.toggle('hidden', profile.role !== 'admin');
@@ -236,98 +241,157 @@ async function loadCandidateAnnouncements() {
   for(const announcement of result.data){const card=node('article','item');card.append(node('strong','',announcement.title));card.append(node('p','',announcement.body));card.append(node('small','muted',`Publié le ${safeDate(announcement.publish_at)}`));box.append(card);}
 }
 
+async function activateCandidateAccount(accessToken) {
+  const response = await fetch(`${integration.supabaseUrl}/functions/v1/activate-candidate-account`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: integration.publishableKey,
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: '{}'
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) throw new Error(result.error || 'Activation non terminée.');
+  const { data } = await client.auth.getUser();
+  if (data?.user) await loadDashboard(data.user);
+  status('signupStatus', result.message || 'Adresse e-mail vérifiée. Votre dossier attend la validation de la Direction.', 'ok');
+}
+
 async function refreshSession() {
   if (!client) {
-    status('loginStatus', 'Aucun environnement explicitement autorisé n’est configuré. Aucune connexion distante ne sera tentée.', 'error');
+    status('loginStatus', 'Aucun environnement TEST autorisé n’est configuré. Aucune connexion distante ne sera tentée.', 'error');
     return;
   }
-  const { data, error } = await client.auth.getUser();
-  if (error) return;
-  if (data?.user) await loadDashboard(data.user);
+  const { data, error } = await client.auth.getSession();
+  if (error || !data?.session?.user) return;
+  const user = data.session.user;
+  if (!user.email || !user.email_confirmed_at) {
+    status('loginStatus', 'Confirmez votre adresse e-mail avant de poursuivre.', 'error');
+    return;
+  }
+  const profile = await client.from('profiles').select('id').eq('id', user.id).maybeSingle();
+  if (profile.error) {
+    status('loginStatus', 'Impossible de vérifier votre profil. Contactez la Direction.', 'error');
+    return;
+  }
+  if (!profile.data) {
+    try {
+      await activateCandidateAccount(data.session.access_token);
+    } catch (error) {
+      status('loginStatus', error.message || 'Activation du compte impossible. Vérifiez que votre demande préalable a été transmise avec cette adresse e-mail.', 'error');
+    }
+    return;
+  }
+  await loadDashboard(user);
 }
 
-let pendingSignupPhone = '';
-let pendingSignupPassword = '';
 if (client) {
-  ['signupName','signupPhone','signupPassword','signupPassword2','signupButton'].forEach(id => { const el=$(id); if (el) el.disabled=false; });
-  $('signupButton').textContent = 'Créer mon compte et recevoir le code SMS';
+  ['signupName','signupEmail','signupPassword','signupPassword2','signupButton'].forEach(id => {
+    const el = $(id);
+    if (el) el.disabled = false;
+  });
+  $('signupButton').textContent = 'Créer mon compte et recevoir le lien e-mail';
 } else {
-  status('signupStatus','Inscription désactivée en mode aperçu. Aucun projet Supabase n’est connecté.', 'error');
+  status('signupStatus', 'Inscription désactivée : la configuration Supabase TEST n’est pas disponible.', 'error');
 }
+
 $('signupForm').addEventListener('submit', async (event) => {
-  event.preventDefault(); status('signupStatus');
-  if (!client) { status('signupStatus','Service de création de compte indisponible en mode aperçu.','error'); return; }
-  const name=$('signupName').value.trim();
-  const phone=normalizePhone($('signupPhone').value);
-  const password=$('signupPassword').value;
-  const confirm=$('signupPassword2').value;
-  if(name.length<2 || !isValidIvoryCoastPhone(phone) || password.length<10 || password!==confirm) {
-    status('signupStatus','Vérifiez votre nom, votre numéro ivoirien et vos deux mots de passe (10 caractères minimum).','error'); return;
+  event.preventDefault();
+  status('signupStatus');
+  if (!client) {
+    status('signupStatus', 'Service de création de compte indisponible.', 'error');
+    return;
   }
-  const button=$('signupButton'); button.disabled=true;
+  const name = $('signupName').value.trim();
+  const email = $('signupEmail').value.trim().toLowerCase();
+  const password = $('signupPassword').value;
+  const confirm = $('signupPassword2').value;
+  if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10 || password !== confirm) {
+    status('signupStatus', 'Vérifiez votre nom, votre adresse e-mail et vos deux mots de passe (10 caractères minimum).', 'error');
+    return;
+  }
+  const button = $('signupButton');
+  button.disabled = true;
   try {
-    let data;
-    const created=await client.auth.signUp({phone,password,options:{data:{display_name:name}}});
-    if(created.error){
-      if(/already registered|already been registered|user already exists/i.test(created.error.message||'')){
-        const otp=await client.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});
-        if(otp.error)throw otp.error;
-        pendingSignupPassword=password;
-        data=otp.data;
-      }else throw created.error;
-    }else data=created.data;
-    pendingSignupPhone=phone;
-    $('otpPanel').classList.remove('hidden');
-    $('otpPhone').textContent=phone;
-    $('signupPassword').value=''; $('signupPassword2').value='';
-    status('signupStatus',data?.session?'Compte créé. Vérification du numéro…':'Un code SMS a été demandé. Saisissez-le pour vérifier votre numéro.','ok');
-    if(data?.session?.access_token) await activateCandidateAccount(data.session.access_token);
-  } catch(error) {
-    status('signupStatus',error.message?.includes('inscription préalable') || error.message?.includes('préalable') ? 'Aucune demande d’inscription préalable ne correspond à ce numéro. Envoyez d’abord le formulaire public ou contactez la Direction.' : 'Création impossible. Vérifiez que vous avez déjà transmis une demande d’inscription et que le numéro correspond.','error');
-  } finally { button.disabled=false; }
+    const { data, error } = await client.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: window.location.origin + window.location.pathname,
+        data: { full_name: name, display_name: name }
+      }
+    });
+    if (error) throw error;
+    $('signupPassword').value = '';
+    $('signupPassword2').value = '';
+    $('resendConfirmationButton').classList.remove('hidden');
+    if (data?.session?.user?.email_confirmed_at) {
+      await activateCandidateAccount(data.session.access_token);
+    } else {
+      status('signupStatus', 'Demande reçue. Ouvrez le lien envoyé à votre adresse e-mail pour confirmer votre compte. Vérifiez aussi les courriers indésirables.', 'ok');
+    }
+  } catch (error) {
+    status('signupStatus', error.message || 'Création impossible. Vérifiez votre adresse e-mail ou contactez la Direction.', 'error');
+  } finally {
+    button.disabled = false;
+  }
 });
 
-async function activateCandidateAccount(accessToken) {
-  const response=await fetch('/.netlify/functions/activate-candidate-account',{method:'POST',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:'{}'});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok || !result.ok) throw new Error(result.error || 'Activation non terminée.');
-  $('otpPanel').classList.add('hidden');
-  $('signupPhone').value=''; $('signupName').value=''; $('signupOtp').value='';
-  const {data}=await client.auth.getUser();
-  if(data?.user) await loadDashboard(data.user);
-  status('signupStatus',result.message,'ok');
-}
-
-$('otpForm').addEventListener('submit',async(event)=>{
-  event.preventDefault();
-  if(!client || !pendingSignupPhone) return;
-  const token=$('signupOtp').value.trim();
-  if(!/^\d{6}$/.test(token)){status('signupStatus','Saisissez le code SMS à 6 chiffres.','error');return;}
-  const button=$('otpVerifyButton');button.disabled=true;
+$('resendConfirmationButton').addEventListener('click', async () => {
+  const email = $('signupEmail').value.trim().toLowerCase();
+  if (!email) {
+    status('signupStatus', 'Saisissez d’abord votre adresse e-mail.', 'error');
+    return;
+  }
+  const button = $('resendConfirmationButton');
+  button.disabled = true;
   try {
-    const {data,error}=await client.auth.verifyOtp({phone:pendingSignupPhone,token,type:'sms'});
-    if(error || !data?.session?.access_token) throw error || new Error('Vérification non confirmée.');
-    await activateCandidateAccount(data.session.access_token);
-    if(pendingSignupPassword){const passwordUpdate=await client.auth.updateUser({password:pendingSignupPassword});if(passwordUpdate.error)throw passwordUpdate.error;pendingSignupPassword='';}
-    pendingSignupPhone='';
-  } catch(error){status('signupStatus',error.message?.includes('vérifié')?'Le numéro doit être vérifié avant activation.':'Code incorrect, expiré ou activation indisponible. Demandez un nouveau code ou contactez la Direction.','error');}
-  finally{button.disabled=false;}
+    const { error } = await client.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) throw error;
+    status('signupStatus', 'Un nouveau lien de confirmation a été demandé. Consultez votre boîte de réception.', 'ok');
+  } catch (error) {
+    status('signupStatus', error.message || 'Renvoi impossible pour le moment.', 'error');
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $('loginForm').addEventListener('submit', async (event) => {
-  event.preventDefault(); status('loginStatus');
-  if (!client) { status('loginStatus','Service de connexion indisponible.', 'error'); return; }
-  const phone = normalizePhone($('loginPhone').value);
-  if (!isValidIvoryCoastPhone(phone)) { status('loginStatus','Saisissez un numéro au format +225 suivi de 10 chiffres.', 'error'); return; }
-  const button = $('loginButton'); button.disabled = true;
+  event.preventDefault();
+  status('loginStatus');
+  if (!client) {
+    status('loginStatus', 'Service de connexion indisponible.', 'error');
+    return;
+  }
+  const email = $('loginEmail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    status('loginStatus', 'Saisissez une adresse e-mail valide.', 'error');
+    return;
+  }
+  const button = $('loginButton');
+  button.disabled = true;
   try {
-    const { data, error } = await client.auth.signInWithPassword({ phone, password: $('loginPassword').value });
+    const { data, error } = await client.auth.signInWithPassword({
+      email,
+      password: $('loginPassword').value
+    });
     if (error || !data?.user) throw error || new Error('Connexion refusée');
     $('loginPassword').value = '';
-    await loadDashboard(data.user);
+    if (!data.user.email_confirmed_at) {
+      await client.auth.signOut();
+      throw new Error('Confirmez votre adresse e-mail avant de vous connecter.');
+    }
+    await refreshSession();
   } catch (error) {
-    status('loginStatus','Connexion impossible. Vérifiez vos identifiants ou contactez la Direction si votre compte n’est pas encore activé.','error');
-  } finally { button.disabled = false; }
+    status('loginStatus', error.message || 'Connexion impossible. Vérifiez vos identifiants.', 'error');
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $('logoutButton').addEventListener('click', async () => {
@@ -340,7 +404,7 @@ async function loadCandidateServiceRequests() {
   const select=$('manualServiceRequest');select.replaceChildren(new Option('Chargement…',''));
   candidateServiceRequests=[];
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/candidate-list-service-requests',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await fetch(candidateEdgeUrl('candidate-list-service-requests'),{headers:candidateEdgeHeaders(data.session?.access_token)});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok){select.replaceChildren(new Option('Demandes indisponibles',''));return;}
   candidateServiceRequests=result.requests||[];
@@ -530,7 +594,7 @@ async function loadAdminServiceRequests() {
   if (!client || !currentUser) return;
   const box = $('adminServiceRequestList'); box.replaceChildren(node('p','empty','Chargement des demandes…'));
   const { data } = await client.auth.getSession();
-  const response = await fetch('/.netlify/functions/admin-list-service-requests', { headers:{ Authorization:`Bearer ${data.session?.access_token || ''}` } });
+  const response = await fetch(candidateEdgeUrl('admin-list-service-requests'), { headers:candidateEdgeHeaders(data.session?.access_token) });
   const result = await response.json().catch(()=>({}));
   box.replaceChildren();
   if (!response.ok || !result.ok) { box.append(node('p','empty',result.error || 'Accès administrateur refusé.')); return; }
@@ -555,7 +619,7 @@ async function loadAdminServiceRequests() {
           let deliverableNote='';
           if(nextStatus==='completed'){deliverableNote=window.prompt('Décrivez le livrable effectivement remis au candidat (minimum 5 caractères) :')||'';if(deliverableNote.trim().length<5){action.disabled=false;return;}}
           const {data:session}=await client.auth.getSession();
-          const r=await fetch('/.netlify/functions/admin-update-service-request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:request.id,request_status:nextStatus,deliverable_note:deliverableNote})});
+          const r=await fetch(candidateEdgeUrl('admin-update-service-request'),{method:'POST',headers:{'Content-Type':'application/json',...candidateEdgeHeaders(session.session?.access_token)},body:JSON.stringify({request_id:request.id,request_status:nextStatus,deliverable_note:deliverableNote})});
           const out=await r.json().catch(()=>({}));
           if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Mise à jour indisponible. Vérifiez que la migration locale a été appliquée en TEST.','error');action.disabled=false;return;}
           status('adminPaymentStatus',nextStatus==='completed'?'Demande clôturée après enregistrement du livrable remis.':'Statut de la demande mis à jour.','ok'); await loadAdminServiceRequests();
@@ -732,15 +796,15 @@ $('refreshAdminPremium').addEventListener('click',loadAdminPremiumOptions);
 
 
 
-async function loadCandidatePaymentAdjustments(){const box=$('candidateAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Historique indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} · ${req.payments?.reference||'Paiement'}`));card.append(node('p','small muted',`${req.status} · ${safeDate(req.created_at)}`));card.append(node('p','small',req.reason));if(req.decision_note)card.append(node('p','small muted',req.decision_note));box.append(card);}}
-$('paymentAdjustmentForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('adjustmentSubmitButton');button.disabled=true;try{const {data}=await client.auth.getSession();const amount=$('adjustmentAmount').value;const r=await fetch('/.netlify/functions/candidate-request-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({payment_id:$('adjustmentPayment').value,adjustment_type:$('adjustmentType').value,amount:amount?Number(amount):null,reason:$('adjustmentReason').value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Demande non transmise.');status('adjustmentStatus',out.message,'ok');$('adjustmentReason').value='';$('adjustmentAmount').value='';await loadCandidatePaymentAdjustments();}catch(error){status('adjustmentStatus',error.message,'error');}finally{button.disabled=false;}});
+async function loadCandidatePaymentAdjustments(){const box=$('candidateAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes…'));const {data}=await client.auth.getSession();const r=await fetch( `${integration.supabaseUrl}/functions/v1/candidate-list-payment-adjustments`,{headers:{apikey:integration.publishableKey,Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Historique indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} · ${req.payments?.reference||'Paiement'}`));card.append(node('p','small muted',`${req.status} · ${safeDate(req.created_at)}`));card.append(node('p','small',req.reason));if(req.decision_note)card.append(node('p','small muted',req.decision_note));box.append(card);}}
+$('paymentAdjustmentForm')?.addEventListener('submit',async(event)=>{event.preventDefault();const button=$('adjustmentSubmitButton');button.disabled=true;try{const {data}=await client.auth.getSession();const amount=$('adjustmentAmount').value;const r=await fetch( `${integration.supabaseUrl}/functions/v1/candidate-request-payment-adjustment`,{method:'POST',headers:{apikey:integration.publishableKey,'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({payment_id:$('adjustmentPayment').value,adjustment_type:$('adjustmentType').value,amount:amount?Number(amount):null,reason:$('adjustmentReason').value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Demande non transmise.');status('adjustmentStatus',out.message,'ok');$('adjustmentReason').value='';$('adjustmentAmount').value='';await loadCandidatePaymentAdjustments();}catch(error){status('adjustmentStatus',error.message,'error');}finally{button.disabled=false;}});
 
 async function loadAdminAdjustments(){const box=$('adminAdjustmentList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des demandes de réexamen…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/admin-list-payment-adjustments',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'File indisponible.'));return;}if(!out.requests?.length){box.append(node('p','empty','Aucune demande de réexamen.'));return;}for(const req of out.requests){const card=node('article','item');card.append(node('strong','',`${req.adjustment_type} — ${req.payments?.reference||req.payment_id}`));card.append(node('p','small muted',`${req.payments?.amount||'—'} F CFA · ${req.status} · candidat ${req.requested_by||'—'}`));card.append(node('p','small',req.reason));if(req.status==='pending'||req.status==='approved'){const decisions=req.status==='pending'?[['approved','Approuver la demande'],['rejected','Rejeter la demande']]:[['processed','Consigner le traitement manuel']];for(const [decision,label] of decisions){const btn=node('button','btn ghost',label);btn.type='button';btn.addEventListener('click',async()=>{let note=window.prompt(decision==='processed'?'Décrivez le traitement manuel réellement effectué :':'Motif ou note administrative :')||'';let ref='';if(decision==='processed')ref=window.prompt('Référence du traitement manuel / reçu :')||'';if(decision==='processed'&&(note.trim().length<5||ref.trim().length<3))return;btn.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch('/.netlify/functions/admin-update-payment-adjustment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:req.id,status:decision,note,resolution_reference:ref})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Décision non enregistrée.');status('adminPaymentStatus',result.message,'ok');await loadAdminAdjustments();}catch(error){status('adminPaymentStatus',error.message,'error');btn.disabled=false;}});card.append(btn);}}box.append(card);}}
 $('refreshAdminAdjustments')?.addEventListener('click',loadAdminAdjustments);
 
 async function loadCandidateHomework(){
- const box=$('candidateHomeworkList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des devoirs…'));const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-homework',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Devoirs indisponibles.'));return;}if(!out.assignments?.length){box.append(node('p','empty','Aucun devoir publié pour votre formation.'));return;}
- for(const a of out.assignments){const card=node('article','item');card.append(node('strong','',a.title));card.append(node('p','small muted',`${a.subject} · ${a.formation} · ${a.assignment_type} · ${a.due_at?safeDate(a.due_at):'Sans date limite'}`));card.append(node('p','',a.instructions));const existing=(a.homework_submissions||[])[0];if(existing){card.append(node('p','small muted',`Remise : ${existing.status} · ${safeDate(existing.submitted_at)}`));if(existing.feedback)card.append(node('p','small',`Retour pédagogique : ${existing.feedback}`));}else{const form=node('form','');const answer=node('textarea','');answer.rows=5;answer.maxLength=12000;answer.placeholder='Rédigez votre réponse ici…';answer.required=true;const send=node('button','btn','Remettre le devoir');send.type='submit';form.append(answer,send);form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch('/.netlify/functions/candidate-submit-homework',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({assignment_id:a.id,submission_text:answer.value})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Remise non enregistrée.');status('courseAccessStatus','Devoir remis avec succès.','ok');await loadCandidateHomework();}catch(error){status('courseAccessStatus',error.message,'error');send.disabled=false;}});card.append(form);}box.append(card);}
+ const box=$('candidateHomeworkList');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des devoirs…'));const {data}=await client.auth.getSession();const r=await fetch( `${integration.supabaseUrl}/functions/v1/candidate-list-homework`,{headers:{apikey:integration.publishableKey,Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Devoirs indisponibles.'));return;}if(!out.assignments?.length){box.append(node('p','empty','Aucun devoir publié pour votre formation.'));return;}
+ for(const a of out.assignments){const card=node('article','item');card.append(node('strong','',a.title));card.append(node('p','small muted',`${a.subject} · ${a.formation} · ${a.assignment_type} · ${a.due_at?safeDate(a.due_at):'Sans date limite'}`));card.append(node('p','',a.instructions));const existing=(a.homework_submissions||[])[0];if(existing){card.append(node('p','small muted',`Remise : ${existing.status} · ${safeDate(existing.submitted_at)}`));if(existing.feedback)card.append(node('p','small',`Retour pédagogique : ${existing.feedback}`));}else{const form=node('form','');const answer=node('textarea','');answer.rows=5;answer.maxLength=12000;answer.placeholder='Rédigez votre réponse ici…';answer.required=true;const send=node('button','btn','Remettre le devoir');send.type='submit';form.append(answer,send);form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const rr=await fetch( `${integration.supabaseUrl}/functions/v1/candidate-submit-homework`,{method:'POST',headers:{apikey:integration.publishableKey,'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({assignment_id:a.id,submission_text:answer.value})});const result=await rr.json().catch(()=>({}));if(!rr.ok||!result.ok)throw new Error(result.error||'Remise non enregistrée.');status('courseAccessStatus','Devoir remis avec succès.','ok');await loadCandidateHomework();}catch(error){status('courseAccessStatus',error.message,'error');send.disabled=false;}});card.append(form);}box.append(card);}
 }
 
 let editingHomeworkId=null;
@@ -754,7 +818,7 @@ $('refreshAdminHomework')?.addEventListener('click',loadAdminHomework);
 
 async function loadCandidateVideos(){
  const box=$('candidateVideoCatalog');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Chargement des vidéos…'));
- const {data}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-list-videos',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
+ const {data}=await client.auth.getSession();const r=await fetch( `${integration.supabaseUrl}/functions/v1/candidate-list-videos`,{headers:{apikey:integration.publishableKey,Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
  if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Vidéothèque indisponible.'));return;}
  if(!out.videos?.length){box.append(node('p','empty','Aucune vidéo publiée et autorisée pour votre formation.'));return;}
  for(const video of out.videos){const card=node('article','item');card.append(node('strong','',video.title));card.append(node('p','small muted',`${video.subject} · ${video.formation||'Ressource gratuite'} · ${video.content_type}`));if(video.description)card.append(node('p','small',video.description));if(video.playback_url){const link=node('a','btn ghost','Lire la vidéo');link.href=video.playback_url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);}box.append(card);}
@@ -775,7 +839,7 @@ async function loadCandidateSupportTickets() {
   const box=$('candidateSupportTicketList'); if(!box||!client||!currentUser)return;
   box.replaceChildren(node('p','empty','Chargement de vos demandes…'));
   const {data}=await client.auth.getSession();
-  const response=await fetch('/.netlify/functions/candidate-list-support-tickets',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
+  const response=await fetch( `${integration.supabaseUrl}/functions/v1/candidate-list-support-tickets`,{headers:{apikey:integration.publishableKey,Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({}));box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Assistance indisponible.'));return;}
   if(!result.tickets?.length){box.append(node('p','empty','Vous n’avez pas encore ouvert de ticket.'));return;}
@@ -787,7 +851,7 @@ async function loadCandidateSupportTickets() {
     if(['received','in_progress','waiting_candidate'].includes(ticket.status)){
       const form=node('form','');const reply=node('textarea','');reply.rows=2;reply.maxLength=5000;reply.placeholder='Votre réponse…';reply.required=true;
       const send=node('button','btn ghost','Répondre');send.type='submit';form.append(reply,send);
-      form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const r=await fetch('/.netlify/functions/candidate-reply-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({ticket_id:ticket.id,message:reply.value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Réponse non enregistrée.');status('supportTicketStatus','Réponse transmise.','ok');await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message,'error');send.disabled=false;}});
+      form.addEventListener('submit',async(ev)=>{ev.preventDefault();send.disabled=true;try{const {data:session}=await client.auth.getSession();const r=await fetch( `${integration.supabaseUrl}/functions/v1/candidate-reply-support-ticket`,{method:'POST',headers:{apikey:integration.publishableKey,'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({ticket_id:ticket.id,message:reply.value})});const out=await r.json().catch(()=>({}));if(!r.ok||!out.ok)throw new Error(out.error||'Réponse non enregistrée.');status('supportTicketStatus','Réponse transmise.','ok');await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message,'error');send.disabled=false;}});
       card.append(form);
     }
     box.append(card);
@@ -797,7 +861,7 @@ async function loadCandidateSupportTickets() {
 $('supportTicketForm')?.addEventListener('submit',async(event)=>{
   event.preventDefault();if(!client){status('supportTicketStatus','Connexion indisponible.','error');return;}
   const button=$('supportSubmitButton');button.disabled=true;
-  try{const {data}=await client.auth.getSession();const response=await fetch('/.netlify/functions/submit-support-ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({category:$('supportCategory').value,subject:$('supportSubject').value,description:$('supportDescription').value})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Demande non enregistrée.');status('supportTicketStatus',`Demande enregistrée : ${result.ticket.reference}.`,'ok');$('supportTicketForm').reset();await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message||'Demande non enregistrée.','error');}finally{button.disabled=false;}
+  try{const {data}=await client.auth.getSession();const response=await fetch( `${integration.supabaseUrl}/functions/v1/submit-support-ticket`,{method:'POST',headers:{apikey:integration.publishableKey,'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({category:$('supportCategory').value,subject:$('supportSubject').value,description:$('supportDescription').value})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||'Demande non enregistrée.');status('supportTicketStatus',`Demande enregistrée : ${result.ticket.reference}.`,'ok');$('supportTicketForm').reset();await loadCandidateSupportTickets();}catch(error){status('supportTicketStatus',error.message||'Demande non enregistrée.','error');}finally{button.disabled=false;}
 });
 $('refreshSupportTickets')?.addEventListener('click',loadCandidateSupportTickets);
 
@@ -855,6 +919,6 @@ document.querySelectorAll('[data-tab]').forEach(button => button.addEventListene
 }));
 
 if (client) client.auth.onAuthStateChange((_event, session) => {
-  if (session?.user && currentUser?.id !== session.user.id) loadDashboard(session.user);
+  if (session?.user && currentUser?.id !== session.user.id) refreshSession();
 });
 refreshSession();
