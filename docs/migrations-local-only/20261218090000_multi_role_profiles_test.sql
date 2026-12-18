@@ -47,7 +47,7 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION private.has_profile_role(uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION private.has_profile_role(uuid, text) TO authenticated;
+REVOKE ALL ON FUNCTION private.has_profile_role(uuid, text) FROM authenticated;
 
 CREATE OR REPLACE FUNCTION private.is_admin()
 RETURNS boolean
@@ -190,7 +190,7 @@ DECLARE
   v_new public.profiles%rowtype;
   v_reason text := LEFT(BTRIM(COALESCE(p_reason, '')), 500);
 BEGIN
-  IF v_admin_id IS NULL OR NOT private.has_profile_role(v_admin_id, 'admin') THEN
+  IF v_admin_id IS NULL OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_admin_id AND 'admin' = ANY(roles)) THEN
     RAISE EXCEPTION 'admin_required' USING errcode = '42501';
   END IF;
 
@@ -205,7 +205,7 @@ BEGIN
   SELECT * INTO v_old
   FROM public.profiles
   WHERE id = p_candidate_id
-    AND private.has_profile_role(id, 'candidate')
+    AND 'candidate' = ANY(roles)
   FOR UPDATE;
 
   IF NOT FOUND THEN
