@@ -38,7 +38,7 @@ test('un compte administrateur exclusif ne passe pas le contrôle candidat', asy
   setup();
   const restore = mockFetch({ id: userId, role: 'admin', roles: ['admin'], phone: null, access_mode: 'active' });
   try {
-    const candidate = await authenticateCandidate(event, { requireVerifiedPhone: false });
+    const candidate = await authenticateCandidate(event);
     const admin = await authenticateAdmin(event);
     assert.equal(candidate.ok, false);
     assert.equal(candidate.statusCode, 403);
@@ -50,7 +50,7 @@ test('un compte candidat exclusif ne passe pas le contrôle administrateur', asy
   setup();
   const restore = mockFetch({ id: userId, role: 'candidate', roles: ['candidate'], phone: null, access_mode: 'active' });
   try {
-    const candidate = await authenticateCandidate(event, { requireVerifiedPhone: false });
+    const candidate = await authenticateCandidate(event);
     const admin = await authenticateAdmin(event);
     assert.equal(candidate.ok, true);
     assert.equal(admin.ok, false);
