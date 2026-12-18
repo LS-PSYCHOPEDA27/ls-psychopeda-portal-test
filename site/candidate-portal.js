@@ -48,6 +48,25 @@ function edgeFetch(name,init={}) {
   return fetch(`${integration.supabaseUrl.replace(/\/$/,'')}/functions/v1/${target}`,{...init,headers});
 }
 
+const candidateActivationInFlight = new Set();
+const candidateActivationComplete = new Set();
+async function activateConfirmedCandidate(user) {
+  if (!client || !user?.id || !user.email_confirmed_at || candidateActivationComplete.has(user.id) || candidateActivationInFlight.has(user.id)) return null;
+  candidateActivationInFlight.add(user.id);
+  try {
+    const { data, error } = await client.functions.invoke('activate-candidate-account', { body: {} });
+    if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Activation du dossier indisponible.');
+    candidateActivationComplete.add(user.id);
+    status('signupStatus', data.message || 'Adresse e-mail confirmée et dossier candidat activé.', 'ok');
+    return data;
+  } catch (error) {
+    status('dashboardStatus', error.message || 'Votre compte est confirmé, mais l’activation du dossier reste en attente. Contactez la Direction.', 'error');
+    return null;
+  } finally {
+    candidateActivationInFlight.delete(user.id);
+  }
+}
+
 let currentUser = null;
 let diagnosticRequestId = null;
 let candidateServiceRequests = [];
@@ -261,7 +280,7 @@ async function refreshSession() {
   }
   const { data, error } = await client.auth.getUser();
   if (error) return;
-  if (data?.user) await loadDashboard(data.user);
+  if (data?.user) { if (data.user.email_confirmed_at) await activateConfirmedCandidate(data.user); await loadDashboard(data.user); }
 }
 
 function authErrorMessage(error) {
@@ -300,7 +319,7 @@ $('signupForm').addEventListener('submit',async event=>{
     if(error)throw error;
     pendingConfirmationEmail=email;
     $('signupPassword').value='';$('signupPassword2').value='';
-    if(data.session?.user){$('resendConfirmationButton').classList.add('hidden');status('signupStatus','Compte créé et connecté. Votre dossier reste soumis à la validation de la Direction.','ok');await loadDashboard(data.session.user);}
+    if(data.session?.user){$('resendConfirmationButton').classList.add('hidden');await activateConfirmedCandidate(data.session.user);await loadDashboard(data.session.user);}
     else{$('resendConfirmationButton').classList.remove('hidden');status('signupStatus','Compte créé. Consultez votre boîte e-mail et cliquez sur le lien de confirmation pour activer votre adresse. Vérifiez également les courriers indésirables.','ok');}
   }catch(error){status('signupStatus',authErrorMessage(error),'error');}
   finally{button.disabled=false;}
@@ -341,7 +360,7 @@ $('loginForm').addEventListener('submit',async event=>{
   if(!client){status('loginStatus','Service de connexion indisponible.','error');return;}
   const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;
   const button=$('loginButton');button.disabled=true;
-  try{const {data,error}=await client.auth.signInWithPassword({email,password});if(error||!data?.user)throw error||new Error('Connexion refusée');$('loginPassword').value='';await loadDashboard(data.user);}
+  try{const {data,error}=await client.auth.signInWithPassword({email,password});if(error||!data?.user)throw error||new Error('Connexion refusée');$('loginPassword').value='';if(data.user.email_confirmed_at)await activateConfirmedCandidate(data.user);await loadDashboard(data.user);}
   catch(error){status('loginStatus',authErrorMessage(error),'error');}
   finally{button.disabled=false;}
 });
@@ -887,7 +906,13 @@ document.querySelectorAll('[data-tab]').forEach(button => button.addEventListene
 
 if(client) client.auth.onAuthStateChange((event,session)=>{
   if(event==='PASSWORD_RECOVERY'){$('passwordRecoveryPanel').classList.remove('hidden');$('authPanel').classList.add('hidden');$('dashboard').classList.add('hidden');}
-  if(session?.user&&currentUser?.id!==session.user.id)loadDashboard(session.user);
+  if(session?.user&&currentUser?.id!==session.user.id){
+    const user=session.user;
+    Promise.resolve().then(async()=>{
+      if(user.email_confirmed_at && ['INITIAL_SESSION','SIGNED_IN','USER_UPDATED'].includes(event)) await activateConfirmedCandidate(user);
+      await loadDashboard(user);
+    });
+  }
   if(!session&&event==='SIGNED_OUT'){currentUser=null;showDashboard(false);}
 });
 refreshSession();
