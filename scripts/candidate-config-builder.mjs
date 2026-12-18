@@ -23,7 +23,12 @@ export function buildCandidateConfig(env={}){
   if(supabaseUrl!==expectedUrl)throw new Error('PUBLIC_SUPABASE_URL ne correspond pas au ref du projet déclaré.');
   if(!(publishableKey.startsWith('sb_publishable_')||publishableKey.startsWith('eyJ')))throw new Error('La clé navigateur doit être une clé publishable/anon, jamais une clé secrète.');
   if(environment==='test'){
-    const isDedicatedTestPages=site.hostname==='ls-psychopeda27.github.io'&&site.pathname.replace(/\\/$/,'').endsWith('/ls-psychopeda-portal-test');\n    if(!/(test|deploy-preview|localhost)/i.test(site.hostname)&&!isDedicatedTestPages)throw new Error('Le mode test est interdit sur un domaine public de production. Utilisez le domaine GitHub Pages TEST dédié.');
+    const isDedicatedTestPages =
+      site.hostname === 'ls-psychopeda27.github.io' &&
+      site.pathname.replace(/\/$/, '').endsWith('/ls-psychopeda-portal-test');
+    if (!/(test|deploy-preview|localhost)/i.test(site.hostname) && !isDedicatedTestPages) {
+      throw new Error('Le mode test est interdit sur un domaine public de production. Utilisez le domaine GitHub Pages TEST dédié.');
+    }
     return{environment:'test',projectRef,supabaseUrl,publishableKey,paymentProofBucket,premiumDocumentsBucket,allowProduction:false};
   }
   if(environment==='production'){
