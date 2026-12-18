@@ -23,10 +23,10 @@ Deno.serve(async(req:Request)=>{
   const user=await authUser(token);
   if(!user?.id||!UUID.test(user.id)||!user.email_confirmed_at||typeof user.email!=="string")return reply(403,{ok:false,error:"Vérifiez votre adresse e-mail avant de poursuivre."},h);
   const email=user.email.trim().toLowerCase();
-  const pr=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,role,display_name&limit=1`);
+  const pr=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,role,roles,display_name&limit=1`);
   if(!pr.ok)throw new Error("PROFILE_LOOKUP_FAILED");
   const profile=(await pr.json())[0];
-  if(profile&&profile.role!=="candidate")return reply(403,{ok:false,error:"Ce compte ne possède pas le rôle candidat."},h);
+  if(profile&&!(Array.isArray(profile.roles)?profile.roles.includes("candidate"):profile.role==="candidate"))return reply(403,{ok:false,error:"Ce compte ne possède pas le rôle candidat."},h);
   if(profile?.email&&String(profile.email).toLowerCase()!==email)return reply(409,{ok:false,error:"L’adresse e-mail du profil ne correspond pas au compte Auth."},h);
   if(!profile){
    const metadata=user.user_metadata||{};
