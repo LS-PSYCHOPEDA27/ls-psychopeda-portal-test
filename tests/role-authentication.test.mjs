@@ -27,7 +27,7 @@ test('un compte double candidat-administrateur passe les deux contrôles serveur
   setup();
   const restore = mockFetch({ id: userId, role: 'admin', roles: ['admin', 'candidate'], phone: null, access_mode: 'active' });
   try {
-    const candidate = await authenticateCandidate(event, { requireVerifiedPhone: false });
+    const candidate = await authenticateCandidate(event);
     const admin = await authenticateAdmin(event);
     assert.equal(candidate.ok, true);
     assert.equal(admin.ok, true);
