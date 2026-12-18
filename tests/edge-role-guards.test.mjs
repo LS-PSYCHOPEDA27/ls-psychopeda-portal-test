@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const candidateAuthFiles = [
+  'supabase/functions/candidate-list-homework/_shared/candidate-auth.ts',
+  'supabase/functions/candidate-list-payment-adjustments/_shared/candidate-auth.ts',
+  'supabase/functions/candidate-list-support-tickets/_shared/candidate-auth.ts',
+  'supabase/functions/candidate-list-videos/_shared/candidate-auth.ts',
+  'supabase/functions/candidate-reply-support-ticket/_shared/candidate-auth.ts',
+  'supabase/functions/candidate-request-payment-adjustment/_shared/candidate-auth.ts',
+  'supabase/functions/candidate-submit-homework/_shared/candidate-auth.ts',
+  'supabase/functions/submit-support-ticket/_shared/candidate-auth.ts'
+];
+
+test('toutes les Edge Functions candidat autorisent un profil portant le rôle candidat', () => {
+  for (const path of candidateAuthFiles) {
+    const source = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+    assert.match(source, /select=id,email,role,roles,access_mode/,`champ roles absent dans ${path}`);
+    assert.match(source, /profile\.roles\.includes\("candidate"\)/,`contrôle candidat multi-rôle absent dans ${path}`);
+  }
+});
+
+test('les Edge Functions administratives contrôlent le rôle admin dans roles', () => {
+  for (const path of [
+    '../supabase/functions/admin-list-service-requests/index.ts',
+    '../supabase/functions/admin-update-service-request/index.ts'
+  ]) {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /select=role,roles/);
+    assert.match(source, /profile\.roles\.includes\("admin"\)/);
+  }
+});
+
+test('la migration protège les rôles et conserve les contrôles d’accès candidat et admin', () => {
+  const source = readFileSync(new URL('../docs/migrations-local-only/20261218090000_multi_role_profiles_test.sql', import.meta.url), 'utf8');
+  assert.match(source, /profiles_roles_valid_check/);
+  assert.match(source, /REVOKE ALL ON FUNCTION private\.has_profile_role/);
+  assert.match(source, /private\.candidate_access_level/);
+  assert.match(source, /private\.candidate_is_active/);
+  assert.match(source, /'candidate' = ANY\(roles\)/);
+});
