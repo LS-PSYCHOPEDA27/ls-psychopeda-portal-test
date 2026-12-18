@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/github-pages-workflow
+      - fix/multi-role-access-test
   pull_request:
     branches:
       - main
