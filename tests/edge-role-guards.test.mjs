@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const candidateAuthFiles = [
+  'supabase/functions/daily-exercise-list/index.ts',
+  'supabase/functions/daily-exercise-submit/index.ts',
+  'supabase/functions/daily-exercise-quota/index.ts',
+  'supabase/functions/daily-exercise-correction/index.ts',
   'supabase/functions/candidate-portal-api/index.ts',
   'supabase/functions/candidate-list-service-requests/index.ts',
   'supabase/functions/activate-candidate-account/index.ts',
