@@ -91,7 +91,7 @@ test('création de compte par e-mail protégée par préinscription et code OTP'
 test('la préinscription publique exige un e-mail et ne collecte aucun téléphone', () => {
   const storefront = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   const js = readFileSync(new URL('../site/public-service-request.js', import.meta.url), 'utf8');
-  for (const id of ['publicServiceRequestForm','publicServiceType','publicFullName','publicEmail','publicConsent','publicLeadSource']) assert.ok(storefront.includes(\`id="\${id}"\`));
+  for (const id of ['publicServiceRequestForm','publicServiceType','publicFullName','publicEmail','publicConsent','publicLeadSource']) assert.ok(storefront.includes('id="' + id + '"'));
   assert.match(storefront, /id="publicEmail"[^>]*required/);
   assert.doesNotMatch(storefront, /id="publicPhone"/);
   assert.match(js, /submit-service-request/);
