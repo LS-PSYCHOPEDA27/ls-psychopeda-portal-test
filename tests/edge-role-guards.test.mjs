@@ -42,6 +42,15 @@ test('les Edge Functions administratives contrôlent le rôle admin dans roles',
 });
 
 
+
+test('une session authentifiée ne peut pas modifier les rôles du profil', () => {
+  const source = readFileSync(new URL('../docs/migrations-local-only/20261218093000_protect_profile_roles_test.sql', import.meta.url), 'utf8');
+  assert.match(source, /protect_profile_role_memberships/);
+  assert.match(source, /auth\.role\(\)/);
+  assert.match(source, /profile_role_membership_managed_server_side/);
+  assert.match(source, /REVOKE UPDATE \(role, roles\)/);
+});
+
 test('l’espace candidat et l’administration sont affichés selon les rôles réellement attribués', () => {
   const source = readFileSync(new URL('../site/candidate-portal.js', import.meta.url), 'utf8');
   assert.match(source, /select\('id,email,display_name,phone,concours,role,roles,/);
