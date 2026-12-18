@@ -38,15 +38,16 @@ test('le tableau de bord admin est réellement affichable et charge sa file', ()
   assert.match(js, /if \(selected === 'admin'\) \{ loadAdminMetrics\(\); loadAdminAdjustments\(\); loadAdminUrgentEngine\(\); loadAdminHomework\(\); loadAdminPayments\(\); loadAdminServiceRequests\(\); loadAdminDiagnosticRequests\(\); loadAdminInscriptions\(\); loadAdminPremiumOptions\(\); loadAdminAnnouncements\(\); loadAdminCourses\(\); loadAdminDailyExercises\(\); loadAdminSupportTickets\(\); loadAdminVideos\(\); \}/);
 });
 
-test('la vitrine charge une configuration Supabase déconnectée par défaut', () => {
+test('la vitrine charge la configuration Supabase du projet TEST uniquement', () => {
   const config = readFileSync(new URL('../site/candidate-config.js', import.meta.url), 'utf8');
   assert.match(html, /candidate-config\.js/);
   const storefront = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   assert.match(storefront, /candidate-config\.js/);
-  assert.match(config, /\"environment\": \"preview\"/);
-  assert.match(config, /\"projectRef\": \"\"/);
-  assert.match(config, /\"publishableKey\": \"\"/);
-  assert.match(config, /\"allowProduction\": false/);
+  assert.match(config, /environment:\s*"test"/);
+  assert.match(config, /projectRef:\s*"efwkgksgpcwjcjbzwtia"/);
+  assert.match(config, /supabaseUrl:\s*"https:\/\/efwkgksgpcwjcjbzwtia\.supabase\.co"/);
+  assert.match(config, /publishableKey:\s*"sb_publishable_/);
+  assert.match(config, /allowProduction:\s*false/);
   assert.doesNotMatch(config, /sb_secret_[A-Za-z0-9_-]{8,}/i);
 });
 
@@ -59,34 +60,43 @@ test('le formulaire public de demande ne prétend pas créer un compte ni un pai
   assert.match(publicRequest, /submit-service-request/);
 });
 
-test('les fonctions validées sont isolées dans le répertoire Netlify publié', async () => {
-  const { readdirSync, readFileSync } = await import('node:fs');
-  const entries = readdirSync(new URL('../netlify/functions/', import.meta.url), { withFileTypes: true });
-  assert.ok(entries.every(entry => entry.isFile()), 'aucun sous-dossier ou module helper dans le dossier auto-découvert');
-  const active = entries.filter(entry => entry.isFile() && entry.name.endsWith('.mjs')).map(entry => entry.name);
-  assert.deepEqual(active.sort(), ['activate-candidate-account.mjs','candidate-list-service-requests.mjs','candidate-list-support-tickets.mjs','candidate-reply-support-ticket.mjs','candidate-list-videos.mjs','candidate-list-homework.mjs','candidate-submit-homework.mjs','candidate-request-payment-adjustment.mjs','candidate-list-payment-adjustments.mjs','daily-exercise-correction.mjs','daily-exercise-list.mjs','daily-exercise-quota.mjs','daily-exercise-request-otp.mjs','daily-exercise-submit.mjs','admin-list-daily-exercises.mjs','admin-list-diagnostic-requests.mjs','admin-update-diagnostic-request.mjs','admin-upsert-daily-exercise.mjs','admin-grant-premium-access.mjs','admin-list-announcements.mjs','admin-list-courses.mjs','admin-list-inscriptions.mjs','admin-list-payments.mjs','admin-list-premium-options.mjs','admin-list-service-requests.mjs','admin-list-support-tickets.mjs','admin-update-support-ticket.mjs','admin-dashboard-metrics.mjs','admin-list-urgent-engine.mjs','admin-upsert-urgent-engine-campaign.mjs','admin-review-urgent-engine-reservation.mjs','admin-list-homework.mjs','admin-upsert-homework.mjs','admin-return-homework.mjs','admin-list-payment-adjustments.mjs','admin-update-payment-adjustment.mjs','admin-list-videos.mjs','admin-upsert-video.mjs','admin-update-inscription.mjs','admin-update-service-request.mjs','admin-upsert-announcement.mjs','admin-upsert-course.mjs','admin-upsert-lesson.mjs','admin-verify-payment.mjs','public-list-announcements.mjs','submit-diagnostic.mjs','submit-manual-payment.mjs','submit-service-request.mjs','submit-support-ticket.mjs'].sort());
-  const config = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
-  assert.match(config, /publish = "site"/);
-  assert.match(config, /functions = "netlify\/functions"/);
+test('le portail candidat et la préinscription utilisent Supabase Edge, sans dépendance Netlify', () => {
+  const portal = readFileSync(new URL('../site/candidate-portal.js', import.meta.url), 'utf8');
+  const publicRequest = readFileSync(new URL('../site/public-service-request.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(portal, /\.netlify\/functions/);
+  assert.doesNotMatch(publicRequest, /\.netlify\/functions/);
+  assert.match(portal, /functions\/v1/);
+  assert.match(publicRequest, /functions\/v1\/submit-service-request/);
 });
 
-test('création de compte protégée par préinscription et vérification OTP', () => {
-  assert.match(html, /id="signupPhone"[^>]*disabled/);
-  assert.match(html, /id="signupPassword"[^>]*disabled/);
-  assert.match(html, /id="signupButton"[^>]*disabled/);
+test('création de compte par e-mail protégée par préinscription et code OTP', () => {
+  assert.match(html, /id="signupName"[^>]*required/);
+  assert.match(html, /id="signupEmail"[^>]*type="email"[^>]*required/);
+  assert.match(html, /id="signupPassword"[^>]*minlength="10"[^>]*required/);
+  assert.match(html, /id="signupPassword2"[^>]*minlength="10"[^>]*required/);
   assert.match(html, /id="otpPanel"/);
+  assert.match(html, /id="otpResendButton"/);
+  assert.doesNotMatch(html, /id="signupPhone"|id="loginPhone"/);
   assert.match(js, /auth\.signUp/);
   assert.match(js, /auth\.verifyOtp/);
+  assert.match(js, /auth\.resend/);
   assert.match(js, /activate-candidate-account/);
-  assert.match(js, /allowedProduction/);
+  assert.doesNotMatch(js, /type:'sms'|signInWithOtp\(\{phone/);
+  const activation = readFileSync(new URL('../supabase/functions/activate-candidate-account/index.ts', import.meta.url), 'utf8');
+  assert.match(activation, /email_confirmed_at/);
+  assert.match(activation, /candidate_service_requests/);
+  assert.match(activation, /inscriptions/);
 });
 
-test('la vitrine propose une demande publique explicite sans prétendre créer un compte', () => {
+test('la préinscription publique exige un e-mail et ne collecte aucun téléphone', () => {
   const storefront = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   const js = readFileSync(new URL('../site/public-service-request.js', import.meta.url), 'utf8');
-  for (const id of ['publicServiceRequestForm','publicServiceType','publicFullName','publicPhone','publicConsent','publicLeadSource']) assert.match(storefront, new RegExp(`id=\"${id}\"`));
+  for (const id of ['publicServiceRequestForm','publicServiceType','publicFullName','publicEmail','publicConsent','publicLeadSource']) assert.ok(storefront.includes('id="' + id + '"'));
+  assert.match(storefront, /id="publicEmail"[^>]*required/);
+  assert.doesNotMatch(storefront, /id="publicPhone"/);
   assert.match(js, /submit-service-request/);
   assert.match(js, /Aucun paiement ni compte n’est confirmé/);
+  assert.doesNotMatch(js, /publicPhone|\.netlify\/functions/);
 });
 
 test('Auscultation candidat est liée à un identifiant de demande avant le paiement', () => {
