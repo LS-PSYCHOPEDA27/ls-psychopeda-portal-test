@@ -1,7 +1,7 @@
 import { supabaseRequest, normalizeCiPhone } from './payment-core.mjs';
 import { UUID_PATTERN } from './manual-payment-contract.mjs';
 
-export async function authenticateCandidate(event, { requireVerifiedPhone = true } = {}) {
+export async function authenticateCandidate(event, { requireVerifiedPhone = false } = {}) {
   const token = String(event.headers?.authorization || event.headers?.Authorization || '').match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return { ok: false, statusCode: 401, error: 'Session candidat requise.' };
   const base = process.env.SUPABASE_URL?.replace(/\/$/, '');
