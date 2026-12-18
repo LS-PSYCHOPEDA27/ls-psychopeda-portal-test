@@ -1,0 +1,48 @@
+name: Recette Auth e-mail — TEST
+
+on:
+  push:
+    branches:
+      - fix/test-email-only-auth-integration-20261218
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: email-auth-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Vérifier le portail et la fonction d’activation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Construire et tester le portail TEST
+        env:
+          SUPABASE_ENVIRONMENT: test
+          SUPABASE_PROJECT_REF: efwkgksgpcwjcjbzwtia
+          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/
+          PUBLIC_SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY || 'sb_publishable_ci_build_only' }}
+          ALLOW_PRODUCTION_PUBLIC_CLIENT: "false"
+          CONFIRM_PRODUCTION_PUBLIC_CLIENT: ''
+        run: npm run build
+
+      - name: Vérifier la fonction Edge d’activation
+        run: deno check supabase/functions/activate-candidate-account/index.ts
