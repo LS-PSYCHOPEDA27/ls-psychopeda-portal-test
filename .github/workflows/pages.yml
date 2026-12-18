@@ -49,7 +49,7 @@ jobs:
 
   deploy:
     name: Publier sur GitHub Pages
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/multi-role-access-test'
     needs: build
     runs-on: ubuntu-latest
     environment:
