@@ -11,9 +11,9 @@ export async function authenticateAdmin(event) {
   if (!who.ok) return { ok: false, statusCode: 401, error: 'Session invalide.' };
   const user = await who.json();
   if (!user?.id) return { ok: false, statusCode: 401, error: 'Utilisateur non authentifié.' };
-  const profile = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=role&limit=1`);
+  const profile = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=role,roles&limit=1`);
   if (!profile.ok) throw new Error('ADMIN_ROLE_LOOKUP_FAILED');
   const rows = await profile.json();
-  if (rows[0]?.role !== 'admin') return { ok: false, statusCode: 403, error: 'Droits administrateur requis.' };
+  if (!(Array.isArray(rows[0]?.roles) ? rows[0].roles.includes('admin') : rows[0]?.role === 'admin')) return { ok: false, statusCode: 403, error: 'Droits administrateur requis.' };
   return { ok: true, user, token };
 }

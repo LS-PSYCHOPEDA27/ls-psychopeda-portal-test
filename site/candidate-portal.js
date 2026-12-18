@@ -1,4 +1,5 @@
 import { normalizePhone, isValidIvoryCoastPhone, formatCfa, paymentStatusLabel, paymentTypeLabel } from './candidate-domain.js';
+import { hasProfileRole } from './profile-roles.js';
 
 // Sécurité par défaut : aucun accès distant tant qu’un environnement explicitement autorisé
 // (TEST exact ou PRODUCTION exacte avec allowProduction=true) n’est pas configuré.
@@ -87,7 +88,7 @@ async function loadDashboard(user) {
   status('dashboardStatus', 'Lecture de votre dossier et de vos informations…');
 
   const [profileResult, paymentsResult, inscriptionResult, coursesResult] = await Promise.all([
-    client.from('profiles').select('id,email,display_name,phone,concours,role,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
+    client.from('profiles').select('id,email,display_name,phone,concours,role,roles,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
     client.from('payments').select('id,amount,method,reference,status,payment_type,inscription_id,service_request_id,created_at,verified_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
     client.from('inscriptions').select('id,formation,status,approved_at,created_at,tuition_due,registration_fee').eq('user_id', user.id).order('created_at', { ascending: false }),
     client.from('courses').select('id,subject,formation,title,description,access_level,created_at').eq('is_published', true).order('created_at', { ascending: false }).limit(50)
@@ -98,8 +99,10 @@ async function loadDashboard(user) {
     return;
   }
   const profile = profileResult.data;
-  if (!['candidate', 'admin'].includes(profile.role)) {
-    status('dashboardStatus', 'Ce compte ne possède pas le rôle candidat. Utilisez votre espace habituel.', 'error');
+  const hasCandidateRole = hasProfileRole(profile, 'candidate');
+  const hasAdminRole = hasProfileRole(profile, 'admin');
+  if (!hasCandidateRole && !hasAdminRole) {
+    status('dashboardStatus', 'Ce compte ne possède aucun rôle autorisé. Contactez la Direction.', 'error');
     await client.auth.signOut();
     showDashboard(false);
     return;
@@ -109,7 +112,12 @@ async function loadDashboard(user) {
   $('welcomeSub').textContent = profile.email ? `Adresse e-mail : ${profile.email}` : 'Compte candidat connecté.';
   $('candidateCode').textContent = 'À attribuer par la Direction';
   $('candidateCourse').textContent = profile.concours || 'À confirmer par la Direction';
-  $('adminTabButton').classList.toggle('hidden', profile.role !== 'admin');
+  $('adminTabButton').classList.toggle('hidden', !hasAdminRole);
+  document.querySelectorAll('[data-tab="overview"],[data-tab="payments"],[data-tab="courses"],[data-tab="announcements"],[data-tab="support"]').forEach(button => button.classList.toggle('hidden', !hasCandidateRole));
+  if (!hasCandidateRole) {
+    ['overview','payments','courses','announcements','support'].forEach(tab => $('tab-' + tab)?.classList.add('hidden'));
+    $('tab-admin')?.classList.remove('hidden');
+  }
 
   // L'inscription est lue dans la table métier dédiée ; le seul compte Auth ne vaut pas validation.
   const dossierDetails = $('dossierDetails');
@@ -228,7 +236,8 @@ async function loadDashboard(user) {
   await loadCandidateSupportTickets();
   await loadCandidateVideos();
   await loadCandidateHomework();
-  await loadCandidatePaymentAdjustments();
+  if (hasCandidateRole) await loadCandidatePaymentAdjustments();
+  if (!hasCandidateRole && hasAdminRole) $('adminTabButton')?.click();
 }
 
 async function loadCandidateAnnouncements() {

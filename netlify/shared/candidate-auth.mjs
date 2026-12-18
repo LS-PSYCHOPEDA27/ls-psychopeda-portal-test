@@ -1,7 +1,7 @@
 import { supabaseRequest, normalizeCiPhone } from './payment-core.mjs';
 import { UUID_PATTERN } from './manual-payment-contract.mjs';
 
-export async function authenticateCandidate(event, { requireVerifiedPhone = true } = {}) {
+export async function authenticateCandidate(event, { requireVerifiedPhone = false } = {}) {
   const token = String(event.headers?.authorization || event.headers?.Authorization || '').match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return { ok: false, statusCode: 401, error: 'Session candidat requise.' };
   const base = process.env.SUPABASE_URL?.replace(/\/$/, '');
@@ -12,10 +12,10 @@ export async function authenticateCandidate(event, { requireVerifiedPhone = true
   const user = await who.json();
   if (!user?.id || !UUID_PATTERN.test(user.id)) return { ok: false, statusCode: 401, error: 'Utilisateur non authentifié.' };
   if (requireVerifiedPhone && !user.phone_confirmed_at) return { ok: false, statusCode: 403, error: 'Numéro de téléphone vérifié requis.' };
-  const profileResponse = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,phone,role,access_mode&limit=1`);
+  const profileResponse = await supabaseRequest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,phone,role,roles,access_mode&limit=1`);
   if (!profileResponse.ok) throw new Error('PROFILE_LOOKUP_FAILED');
   const profile = (await profileResponse.json())[0];
-  if (!profile || profile.role !== 'candidate') return { ok: false, statusCode: 403, error: 'Compte candidat requis.' };
+  if (!profile || !(Array.isArray(profile.roles) ? profile.roles.includes('candidate') : profile.role === 'candidate')) return { ok: false, statusCode: 403, error: 'Compte candidat requis.' };
   let phone = null;
   if (profile.phone) {
     try { phone = normalizeCiPhone(profile.phone); } catch { phone = null; }
