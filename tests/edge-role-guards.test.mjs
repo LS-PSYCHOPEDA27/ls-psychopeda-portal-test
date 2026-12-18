@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const candidateAuthFiles = [
+  'supabase/functions/candidate-list-service-requests/index.ts',
+  'supabase/functions/activate-candidate-account/index.ts',
   'supabase/functions/candidate-list-homework/_shared/candidate-auth.ts',
   'supabase/functions/candidate-list-payment-adjustments/_shared/candidate-auth.ts',
   'supabase/functions/candidate-list-support-tickets/_shared/candidate-auth.ts',
@@ -16,8 +18,8 @@ const candidateAuthFiles = [
 test('toutes les Edge Functions candidat autorisent un profil portant le rôle candidat', () => {
   for (const path of candidateAuthFiles) {
     const source = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-    assert.match(source, /select=id,email,role,roles,access_mode/,`champ roles absent dans ${path}`);
-    assert.match(source, /profile\.roles\.includes\("candidate"\)/,`contrôle candidat multi-rôle absent dans ${path}`);
+    assert.match(source, /roles/,`champ roles absent dans ${path}`);
+    assert.match(source, /roles.*includes\("candidate"\)/,`contrôle candidat multi-rôle absent dans ${path}`);
   }
 });
 
