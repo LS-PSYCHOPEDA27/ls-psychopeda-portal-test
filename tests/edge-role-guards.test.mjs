@@ -32,6 +32,16 @@ test('les Edge Functions administratives contrôlent le rôle admin dans roles',
   }
 });
 
+
+test('l’espace candidat et l’administration sont affichés selon les rôles réellement attribués', () => {
+  const source = readFileSync(new URL('../site/candidate-portal.js', import.meta.url), 'utf8');
+  assert.match(source, /select\('id,email,display_name,phone,concours,role,roles,/);
+  assert.match(source, /hasProfileRole\(profile, 'candidate'\)/);
+  assert.match(source, /hasProfileRole\(profile, 'admin'\)/);
+  assert.match(source, /classList\.toggle\('hidden', !hasCandidateRole\)/);
+  assert.match(source, /if \(!hasCandidateRole && hasAdminRole\).*adminTabButton/);
+});
+
 test('la migration protège les rôles et conserve les contrôles d’accès candidat et admin', () => {
   const source = readFileSync(new URL('../docs/migrations-local-only/20261218090000_multi_role_profiles_test.sql', import.meta.url), 'utf8');
   assert.match(source, /profiles_roles_valid_check/);
