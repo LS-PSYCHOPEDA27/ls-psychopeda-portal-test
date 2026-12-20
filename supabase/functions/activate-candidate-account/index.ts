@@ -27,11 +27,16 @@ Deno.serve(async(req:Request)=>{
   if(!pr.ok)throw new Error("PROFILE_LOOKUP_FAILED");
   const profile=(await pr.json())[0];
   if(profile&&!(Array.isArray(profile.roles)?profile.roles.includes("candidate"):profile.role==="candidate"))return reply(403,{ok:false,error:"Ce compte ne possède pas le rôle candidat."},h);
-  if(profile?.email&&String(profile.email).toLowerCase()!==email)return reply(409,{ok:false,error:"L’adresse e-mail du profil ne correspond pas au compte Auth."},h);
+  if(profile?.email&&String(profile.email).trim().toLowerCase()!==email)return reply(409,{ok:false,error:"L’adresse e-mail du profil ne correspond pas au compte Auth."},h);
   if(!profile){
+   // Un compte candidat ne peut être activé qu'après une demande d'inscription
+   // réellement enregistrée avec la même adresse e-mail. Le paiement reste séparé.
+   const registration=await db(`candidate_service_requests?email=eq.${encodeURIComponent(email)}&service_type=eq.registration&request_status=in.(received,in_review)&select=id&order=created_at.desc&limit=1`);
+   if(!registration.ok)throw new Error("REGISTRATION_REQUEST_LOOKUP_FAILED");
+   if((await registration.json()).length===0)return reply(403,{ok:false,error:"Aucune demande d’inscription préalable ne correspond à cette adresse e-mail. Envoyez d’abord votre demande d’inscription à la Direction."},h);
    const metadata=user.user_metadata||{};
    const displayName=String(metadata.full_name||metadata.display_name||"Candidat").trim().slice(0,160)||"Candidat";
-   const created=await db("profiles",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({id:user.id,email,role:"candidate",display_name:displayName,access_mode:"active"})});
+   const created=await db("profiles",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({id:user.id,email,role:"candidate",roles:["candidate"],display_name:displayName,access_mode:"active"})});
    if(!created.ok){if(created.status===409){const retry=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id&limit=1`);if(!retry.ok||(await retry.json()).length===0)throw new Error("PROFILE_CREATE_FAILED");}else throw new Error("PROFILE_CREATE_FAILED");}
   }
   return reply(200,{ok:true,profile_created:!profile,message:"Compte candidat créé. Votre accès au portail est disponible. Les formations payantes et leurs ressources restent soumises à la vérification des paiements et à leur validation administrative."},h);
