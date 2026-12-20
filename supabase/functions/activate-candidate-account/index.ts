@@ -23,15 +23,17 @@ Deno.serve(async(req:Request)=>{
   const user=await authUser(token);
   if(!user?.id||!UUID.test(user.id)||!user.email_confirmed_at||typeof user.email!=="string")return reply(403,{ok:false,error:"Vérifiez votre adresse e-mail avant de poursuivre."},h);
   const email=user.email.trim().toLowerCase();
-  const pr=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,role,display_name&limit=1`);
+  const pr=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,role,roles,display_name&limit=1`);
   if(!pr.ok)throw new Error("PROFILE_LOOKUP_FAILED");
   const profile=(await pr.json())[0];
-  if(profile&&profile.role!=="candidate")return reply(403,{ok:false,error:"Ce compte ne possède pas le rôle candidat."},h);
-  if(profile?.email&&String(profile.email).toLowerCase()!==email)return reply(409,{ok:false,error:"L’adresse e-mail du profil ne correspond pas au compte Auth."},h);
+  if(profile&&!(Array.isArray(profile.roles)?profile.roles.includes("candidate"):profile.role==="candidate"))return reply(403,{ok:false,error:"Ce compte ne possède pas le rôle candidat."},h);
+  if(profile?.email&&String(profile.email).trim().toLowerCase()!==email)return reply(409,{ok:false,error:"L’adresse e-mail du profil ne correspond pas au compte Auth."},h);
   if(!profile){
+   // La création du compte e-mail est libre et indépendante de la préinscription.
+   // Le compte n'accorde aucun droit de formation payante sans dossier et paiement validés.
    const metadata=user.user_metadata||{};
    const displayName=String(metadata.full_name||metadata.display_name||"Candidat").trim().slice(0,160)||"Candidat";
-   const created=await db("profiles",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({id:user.id,email,role:"candidate",display_name:displayName,access_mode:"active"})});
+   const created=await db("profiles",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({id:user.id,email,role:"candidate",roles:["candidate"],display_name:displayName,access_mode:"active"})});
    if(!created.ok){if(created.status===409){const retry=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id&limit=1`);if(!retry.ok||(await retry.json()).length===0)throw new Error("PROFILE_CREATE_FAILED");}else throw new Error("PROFILE_CREATE_FAILED");}
   }
   return reply(200,{ok:true,profile_created:!profile,message:"Compte candidat créé. Votre accès au portail est disponible. Les formations payantes et leurs ressources restent soumises à la vérification des paiements et à leur validation administrative."},h);
