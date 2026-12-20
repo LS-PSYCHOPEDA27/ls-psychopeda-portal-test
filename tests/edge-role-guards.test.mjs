@@ -70,15 +70,9 @@ test('la migration protège les rôles et conserve les contrôles d’accès can
 });
 
 
-test('l’activation du compte candidat exige une demande d’inscription préalable liée au même e-mail', () => {
+test('la création du compte candidat par e-mail reste libre et indépendante de la préinscription', () => {
   const source = readFileSync(new URL('../supabase/functions/activate-candidate-account/index.ts', import.meta.url), 'utf8');
-  const lookup = source.indexOf('candidate_service_requests?email=eq.');
-  const profileCreate = source.indexOf('db("profiles",{method:"POST"');
-  assert.notEqual(lookup, -1, 'la demande d’inscription préalable doit être recherchée');
-  assert.notEqual(profileCreate, -1, 'la création du profil candidat doit être présente');
-  assert.ok(lookup < profileCreate, 'le contrôle d’inscription doit précéder la création du profil');
-  assert.match(source, /service_type=eq\.registration/);
-  assert.match(source, /request_status=in\.\(received,in_review\)/);
-  assert.match(source, /Aucune demande d’inscription préalable/);
+  assert.match(source, /La création du compte e-mail est libre et indépendante de la préinscription/);
   assert.match(source, /roles:\["candidate"\]/);
+  assert.doesNotMatch(source, /candidate_service_requests\?email=eq\./);
 });
