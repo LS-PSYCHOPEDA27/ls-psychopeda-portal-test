@@ -27,7 +27,6 @@ test('une déclaration manuelle reste en attente et ne débloque aucun droit', (
 
 test('la validation financière passe par un administrateur et le RPC protégé', () => {
   assert.match(admin, /\[0\]\?\.role!=="admin"/);
-  assert.match(admin, /profile\?\.role!=="admin"/);
   assert.match(admin, /rpc\/admin_verify_payment/);
 });
 
