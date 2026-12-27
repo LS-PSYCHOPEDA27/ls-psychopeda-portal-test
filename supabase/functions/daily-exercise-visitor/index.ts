@@ -48,7 +48,7 @@ async function sign(value: string) {
 
 function normalizeClientIp(raw: string): string | null {
   const value = raw.trim();
-  if (!value || value.length > 64 || /[\\s,]/.test(value)) return null;
+  if (!value || value.length > 64 || value.includes(",") || value.split("").some(ch => ch.charCodeAt(0) <= 32)) return null;
   if (value.includes(":")) {
     try {
       const parsed = new URL(`http://[${value}]/`);
@@ -59,10 +59,13 @@ function normalizeClientIp(raw: string): string | null {
     return null;
   }
   const parts = value.split(".");
-  if (parts.length !== 4 || parts.some(part => !/^\\d{1,3}$/.test(part) || Number(part) > 255)) return null;
+  if (parts.length !== 4 || parts.some(part =>
+    part.length < 1 || part.length > 3
+    || part.split("").some(ch => ch < "0" || ch > "9")
+    || Number(part) > 255
+  )) return null;
   return parts.map(part => String(Number(part))).join(".");
 }
-
 async function consumeTokenRateLimit(req: Request) {
   const ip = normalizeClientIp(req.headers.get("cf-connecting-ip") ?? "");
   if (!ip) return { allowed: false, ipAvailable: false, retryAfter: 0 };
@@ -75,8 +78,9 @@ async function consumeTokenRateLimit(req: Request) {
     "Content-Type": "application/json",
   };
   if (!SERVICE.startsWith("sb_secret_")) headers.Authorization = `Bearer ${SERVICE}`;
+  const base = BASE.endsWith("/") ? BASE.slice(0, -1) : BASE;
   const response = await fetch(
-    `${BASE.replace(/\\/$/, "")}/rest/v1/rpc/consume_daily_exercise_visitor_token_rate_limit`,
+    `${base}/rest/v1/rpc/consume_daily_exercise_visitor_token_rate_limit`,
     { method: "POST", headers, body: JSON.stringify({ p_ip_hash: ipHash, p_device_hash: deviceHash }) },
   );
   if (!response.ok) throw new Error("VISITOR_RATE_LIMIT_LOOKUP_FAILED");
