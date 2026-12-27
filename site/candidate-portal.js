@@ -567,7 +567,8 @@ async function loadAdminPayments(boxId = 'adminPaymentList', statusId = 'adminPa
     card.append(node('p','small muted',`${payment.service_label || payment.payment_type} · ${payment.method} · Référence : ${payment.reference || '—'}`));
     if(payment.formation)card.append(node('p','small muted',`Formation : ${payment.formation} · Inscription : ${payment.inscription_status||'—'}`));
     if(payment.diagnostic_request){const d=payment.diagnostic_request;card.append(node('p','small muted',`Auscultation ${d.reference||''} · ${d.target_exam||''} · Priorité : ${d.priority||''}`));if(d.details)card.append(node('p','small muted',`Précisions : ${d.details}`));}
-    card.append(node('p','small muted',`Téléphone : ${payment.candidate_phone || '—'} · Reçu : ${safeDate(payment.submitted_at)}`));
+    if (boxId === 'adminPaymentList') card.append(node('p','small muted',`Téléphone : ${payment.candidate_phone || '—'} · Reçu : ${safeDate(payment.submitted_at)}`));
+    else card.append(node('p','small muted',`Reçu : ${safeDate(payment.submitted_at)}`));
     if (payment.proof_path) {
       const proof = node('button','btn ghost','Consulter le justificatif'); proof.type='button';
       proof.addEventListener('click', async () => {
@@ -575,7 +576,7 @@ async function loadAdminPayments(boxId = 'adminPaymentList', statusId = 'adminPa
         if (!proofWindow) { status(statusId,'Autorisez les fenêtres contextuelles pour consulter le justificatif.','error'); return; }
         proofWindow.opener = null;
         const { data: signed, error } = await client.storage.from(paymentProofBucket).createSignedUrl(payment.proof_path, 60);
-        if (error || !signed?.signedUrl) { proofWindow.close(); status('adminPaymentStatus','Impossible d’ouvrir le justificatif. Vérifiez les droits Storage.','error'); return; }
+        if (error || !signed?.signedUrl) { proofWindow.close(); status(statusId,'Impossible d’ouvrir le justificatif. Vérifiez les droits Storage.','error'); return; }
         proofWindow.location.href = signed.signedUrl;
       }); card.append(proof);
     }
@@ -589,8 +590,8 @@ async function loadAdminPayments(boxId = 'adminPaymentList', statusId = 'adminPa
         const { data: session } = await client.auth.getSession();
         const r = await edgeFetch('admin-verify-payment', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token || ''}`}, body:JSON.stringify({payment_id:payment.id,decision,reason}) });
         const out = await r.json().catch(()=>({}));
-        if (!r.ok || !out.ok) { status('adminPaymentStatus',out.error || 'Décision non enregistrée.','error'); b.disabled=false; return; }
-        status('adminPaymentStatus',decision === 'confirmed' ? 'Paiement confirmé. Les droits sont recalculés par la base.' : 'Paiement rejeté.','ok');
+        if (!r.ok || !out.ok) { status(statusId,out.error || 'Décision non enregistrée.','error'); b.disabled=false; return; }
+        status(statusId,decision === 'confirmed' ? 'Paiement confirmé. Les droits sont recalculés par la base.' : 'Paiement rejeté.','ok');
         await loadAdminPayments(boxId, statusId);
       }); actions.append(b);
     }
