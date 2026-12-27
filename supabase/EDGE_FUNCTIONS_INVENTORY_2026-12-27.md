@@ -1,7 +1,7 @@
 # Inventaire des Edge Functions — TEST
 
 - Projet Supabase : `efwkgksgpcwjcjbzwtia`
-- Instantané : 27 décembre 2026
+- Instantané actualisé : 27 décembre 2026
 - Fonctions actives : 54
 - `verify_jwt = false` : 53
 - `verify_jwt = true` : 1
@@ -57,7 +57,7 @@
 | `dispatch-email-notifications` | 5 | false | `76cbcaef73b35491884131ac7cb4ffb7ead49cf7a531888f79c6363cd9ca5835` |
 | `public-list-announcements` | 3 | false | `c25e3d695f9d14372b2cddd1d9595627c9827ed9e87a97009d132caa012d7470` |
 | `request-candidate-otp` | 3 | false | `0cb2acecdd2a4c6141dbba659578a565dcd91806e9c4fecaa7ffb0c5c62c8d98` |
-| `resend-smoke-test` | 1 | true | `36cbe3186cdd4f48cb6ebf4f8ad7ce1d751702fe4f9eba34e43df5d2da859c85` |
+| `resend-smoke-test` | 3 | true | `3f1788adae2c796daa068478235cbbf7a219e8acd3af4c9348bfa1f4c58da3ae` |
 | `submit-diagnostic` | 11 | false | `5d297a76da6836defa76db4bb222a159caad40a1c590cb689970956d51c542e2` |
 | `submit-manual-payment` | 10 | false | `b7e01349d971cdd1f8504f35ae717f53f889ab9540c7a40ef09d02c1e4393112` |
 | `submit-service-request` | 13 | false | `b72034d93644b84af3c123fb68ec85cd02cd3683913cbe83b6b9ee9c0955a983` |
