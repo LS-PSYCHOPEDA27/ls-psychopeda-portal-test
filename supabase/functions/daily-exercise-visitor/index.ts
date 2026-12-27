@@ -1,13 +1,16 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const SECRET = Deno.env.get("DAILY_EXERCISE_HMAC_SECRET")
-  ?? Deno.env.get("SUPABASE_SECRET_KEY")
+const BASE = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE = Deno.env.get("SUPABASE_SECRET_KEY")
   ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+  ?? "";
+const SECRET = Deno.env.get("DAILY_EXERCISE_HMAC_SECRET")
+  ?? SERVICE
   ?? "";
 const ORIGIN = "https://ls-psychopeda27.github.io";
 const VISITOR_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
-function reply(status: number, body: Record<string, unknown>, origin: string) {
+function reply(status: number, body: Record<string, unknown>, origin: string, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -18,6 +21,7 @@ function reply(status: number, body: Record<string, unknown>, origin: string) {
       "Access-Control-Allow-Headers": "Content-Type, apikey, Authorization",
       "Access-Control-Allow-Methods": "GET, OPTIONS",
       "Vary": "Origin",
+      ...extraHeaders,
     },
   });
 }
@@ -40,6 +44,50 @@ async function sign(value: string) {
     new Uint8Array(signature),
     (value) => value.toString(16).padStart(2, "0"),
   ).join("");
+}
+
+function normalizeClientIp(raw: string): string | null {
+  const value = raw.trim();
+  if (!value || value.length > 64 || /[\\s,]/.test(value)) return null;
+  if (value.includes(":")) {
+    try {
+      const parsed = new URL(`http://[${value}]/`);
+      if (parsed.hostname.startsWith("[") && parsed.port === "" && parsed.pathname === "/") {
+        return parsed.hostname.slice(1, -1).toLowerCase();
+      }
+    } catch {}
+    return null;
+  }
+  const parts = value.split(".");
+  if (parts.length !== 4 || parts.some(part => !/^\\d{1,3}$/.test(part) || Number(part) > 255)) return null;
+  return parts.map(part => String(Number(part))).join(".");
+}
+
+async function consumeTokenRateLimit(req: Request) {
+  const ip = normalizeClientIp(req.headers.get("cf-connecting-ip") ?? "");
+  if (!ip) return { allowed: false, ipAvailable: false, retryAfter: 0 };
+  if (!BASE.startsWith("https://") || !SERVICE) throw new Error("RATE_LIMIT_SERVER_CONFIG_MISSING");
+  const userAgent = (req.headers.get("user-agent") ?? "").slice(0, 512);
+  const ipHash = await sign("daily-exercise-visitor-ip:" + ip);
+  const deviceHash = await sign("daily-exercise-visitor-device:" + ip + "|" + userAgent);
+  const headers: Record<string, string> = {
+    apikey: SERVICE,
+    "Content-Type": "application/json",
+  };
+  if (!SERVICE.startsWith("sb_secret_")) headers.Authorization = `Bearer ${SERVICE}`;
+  const response = await fetch(
+    `${BASE.replace(/\\/$/, "")}/rest/v1/rpc/consume_daily_exercise_visitor_token_rate_limit`,
+    { method: "POST", headers, body: JSON.stringify({ p_ip_hash: ipHash, p_device_hash: deviceHash }) },
+  );
+  if (!response.ok) throw new Error("VISITOR_RATE_LIMIT_LOOKUP_FAILED");
+  const payload = await response.json();
+  const result = Array.isArray(payload) ? payload[0] : payload;
+  if (typeof result?.allowed !== "boolean") throw new Error("VISITOR_RATE_LIMIT_BAD_RESPONSE");
+  return {
+    allowed: result.allowed,
+    ipAvailable: true,
+    retryAfter: Math.max(1, Number(result.retry_after_seconds) || 3600),
+  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -65,6 +113,21 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const limit = await consumeTokenRateLimit(req);
+    if (!limit.ipAvailable) {
+      return reply(503, {
+        ok: false,
+        error: "Connexion réseau non vérifiable. Réessayez depuis le site officiel.",
+      }, origin);
+    }
+    if (!limit.allowed) {
+      return reply(429, {
+        ok: false,
+        error: "Trop de créations d’identités visiteur depuis cette connexion. Réessayez plus tard.",
+        retry_after_seconds: limit.retryAfter,
+      }, origin, { "Retry-After": String(limit.retryAfter) });
+    }
+
     const id = crypto.randomUUID();
     const expiresAt = Math.floor(Date.now() / 1000) + VISITOR_TOKEN_TTL_SECONDS;
     const expiry = String(expiresAt);
