@@ -88,6 +88,7 @@
       <button class="tab" data-tab="announcements" aria-pressed="false" type="button">Annonces</button>
       <button class="tab" data-tab="support" aria-pressed="false" type="button">Assistance</button>
       <button class="tab hidden" id="adminTabButton" data-tab="admin" aria-pressed="false" type="button">Administration</button>
+      <button class="tab hidden" id="financeTabButton" data-tab="finance" aria-pressed="false" type="button">Paiements</button>
     </div>
     <div id="tab-overview" class="grid">
       <article class="panel"><h3>Mon dossier</h3><div class="list" id="dossierDetails"><p class="empty">Chargement du dossier…</p></div></article>
@@ -211,6 +212,7 @@
         </form>
         <div id="adminAnnouncementsList" class="list"><p class="empty">Annonces non chargées.</p></div>
         <h3 style="margin-top:26px">Coffre-fort et accès Premium</h3><p class="muted small">Après confirmation du paiement, choisissez le document Premium à ouvrir pour ce candidat. Les droits sont inscrits dans la base et vérifiés par RLS.</p><button class="btn ghost" id="refreshAdminPremium" type="button">Actualiser les paiements Premium</button><div id="adminPremiumList" class="list"><p class="empty">Droits Premium non chargés.</p></div><p id="adminPaymentStatus" class="status" role="status"></p></div>
+    <div id="tab-finance" class="panel hidden"><h3>Gestion des paiements</h3><p class="muted small">Accès financier limité à la consultation des paiements en attente, à l’examen des justificatifs et à leur validation ou leur rejet motivé. Les autres fonctions administratives restent inaccessibles.</p><button class="btn ghost" id="refreshFinancePayments" type="button">Actualiser les paiements</button><div id="financePaymentList" class="list"><p class="empty">Paiements non chargés.</p></div><p id="financePaymentStatus" class="status" role="status"></p></div>
     <div id="tab-announcements" class="panel hidden"><h3>Annonces de la Direction</h3><div id="announcementList" class="list"><p class="empty">Chargement…</p></div></div>
     <div class="panel" style="margin-top:16px"><h3>Assistance</h3><p class="muted small">Pour une correction de dossier, un changement de numéro ou une récupération de compte, contactez la Direction. Ne communiquez jamais votre mot de passe.</p><a class="btn secondary" href="https://wa.me/2250708613175" target="_blank" rel="noopener">Contacter la Direction sur WhatsApp</a></div>
   </section>
