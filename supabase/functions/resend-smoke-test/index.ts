@@ -72,7 +72,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (!BASE.startsWith("https://")) throw new Error("PROJECT_URL_UNAVAILABLE");
-    const token = (req.headers.get("authorization") ?? "").match(/^Bearer\\s+(.+)$/i)?.[1];
+    const authorization = req.headers.get("authorization") ?? "";
+    const token = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "";
     if (!token) return reply(401, { ok: false, error: "Session administrateur requise." }, origin);
 
     const key = serverKey();
