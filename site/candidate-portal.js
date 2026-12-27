@@ -111,7 +111,7 @@ async function loadDashboard(user) {
   status('dashboardStatus', 'Lecture de votre dossier et de vos informations…');
 
   const [profileResult, paymentsResult, inscriptionResult, coursesResult] = await Promise.all([
-    client.from('profiles').select('id,email,display_name,phone,concours,role,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
+    client.from('profiles').select('id,email,display_name,phone,concours,role,roles,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
     client.from('payments').select('id,amount,method,reference,status,payment_type,inscription_id,service_request_id,created_at,verified_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
     client.from('inscriptions').select('id,formation,status,approved_at,created_at,tuition_due,registration_fee').eq('user_id', user.id).order('created_at', { ascending: false }),
     client.from('courses').select('id,subject,formation,title,description,access_level,created_at').eq('is_published', true).order('created_at', { ascending: false }).limit(50)
@@ -122,18 +122,39 @@ async function loadDashboard(user) {
     return;
   }
   const profile = profileResult.data;
-  if (!['candidate', 'admin'].includes(profile.role)) {
-    status('dashboardStatus', 'Ce compte ne possède pas le rôle candidat. Utilisez votre espace habituel.', 'error');
+  const financeOnly = profile.role !== 'admin'
+    && Array.isArray(profile.roles)
+    && profile.roles.includes('finance_agent');
+  if (!['candidate', 'admin'].includes(profile.role) && !financeOnly) {
+    status('dashboardStatus', 'Ce compte ne possède pas de rôle autorisé pour ce portail.', 'error');
     await client.auth.signOut();
     showDashboard(false);
     return;
   }
 
-  $('welcomeTitle').textContent = `Bienvenue, ${profile.display_name || 'candidat'}`;
-  $('welcomeSub').textContent = profile.email || user.email || 'Compte candidat connecté.';
+  $('welcomeTitle').textContent = financeOnly
+    ? 'Espace financier'
+    : `Bienvenue, ${profile.display_name || 'candidat'}`;
+  $('welcomeSub').textContent = profile.email || user.email || 'Compte connecté.';
+  $('adminTabButton').classList.toggle('hidden', profile.role !== 'admin');
+  $('financeTabButton').classList.toggle('hidden', !financeOnly);
+
+  if (financeOnly) {
+    document.querySelectorAll('[data-tab]').forEach(button => {
+      const active = button.dataset.tab === 'finance';
+      button.classList.toggle('hidden', !active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    ['overview','payments','courses','admin','announcements','support','finance'].forEach(tab => {
+      $('tab-' + tab)?.classList.toggle('hidden', tab !== 'finance');
+    });
+    status('dashboardStatus', 'Accès financier limité : consultation et traitement des paiements uniquement.', 'ok');
+    await loadAdminPayments('financePaymentList', 'financePaymentStatus');
+    return;
+  }
+
   $('candidateCode').textContent = 'À attribuer par la Direction';
   $('candidateCourse').textContent = profile.concours || 'À confirmer par la Direction';
-  $('adminTabButton').classList.toggle('hidden', profile.role !== 'admin');
 
   // L'inscription est lue dans la table métier dédiée ; le seul compte Auth ne vaut pas validation.
   const dossierDetails = $('dossierDetails');
@@ -531,9 +552,9 @@ $('manualPaymentForm').addEventListener('submit', async (event) => {
   } finally { button.disabled = false; button.textContent = 'Transmettre mon paiement'; }
 });
 
-async function loadAdminPayments() {
+async function loadAdminPayments(boxId = 'adminPaymentList', statusId = 'adminPaymentStatus') {
   if (!client || !currentUser) return;
-  const box = $('adminPaymentList'); box.replaceChildren(node('p','empty','Chargement des paiements en attente…'));
+  const box = $(boxId); if (!box) return; box.replaceChildren(node('p','empty','Chargement des paiements en attente…'));
   const { data } = await client.auth.getSession();
   const response = await edgeFetch('admin-list-payments', { headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
   const result = await response.json().catch(() => ({}));
@@ -551,7 +572,7 @@ async function loadAdminPayments() {
       const proof = node('button','btn ghost','Consulter le justificatif'); proof.type='button';
       proof.addEventListener('click', async () => {
         const proofWindow = window.open('about:blank', '_blank');
-        if (!proofWindow) { status('adminPaymentStatus','Autorisez les fenêtres contextuelles pour consulter le justificatif.','error'); return; }
+        if (!proofWindow) { status(statusId,'Autorisez les fenêtres contextuelles pour consulter le justificatif.','error'); return; }
         proofWindow.opener = null;
         const { data: signed, error } = await client.storage.from(paymentProofBucket).createSignedUrl(payment.proof_path, 60);
         if (error || !signed?.signedUrl) { proofWindow.close(); status('adminPaymentStatus','Impossible d’ouvrir le justificatif. Vérifiez les droits Storage.','error'); return; }
@@ -570,7 +591,7 @@ async function loadAdminPayments() {
         const out = await r.json().catch(()=>({}));
         if (!r.ok || !out.ok) { status('adminPaymentStatus',out.error || 'Décision non enregistrée.','error'); b.disabled=false; return; }
         status('adminPaymentStatus',decision === 'confirmed' ? 'Paiement confirmé. Les droits sont recalculés par la base.' : 'Paiement rejeté.','ok');
-        await loadAdminPayments();
+        await loadAdminPayments(boxId, statusId);
       }); actions.append(b);
     }
     card.append(actions); box.append(card);
@@ -774,6 +795,7 @@ async function loadAdminPremiumOptions() {
   }
 }
 $('refreshAdminPayments').addEventListener('click', loadAdminPayments);
+$('refreshFinancePayments')?.addEventListener('click', () => loadAdminPayments('financePaymentList', 'financePaymentStatus'));
 $('refreshAdminRequests').addEventListener('click', loadAdminServiceRequests);
 $('refreshAdminInscriptions').addEventListener('click', loadAdminInscriptions);
 $('refreshAdminPremium').addEventListener('click',loadAdminPremiumOptions);
@@ -898,9 +920,10 @@ $('refreshAdminSupportTickets')?.addEventListener('click',loadAdminSupportTicket
 document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
   const selected = button.dataset.tab;
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-  ['overview','payments','courses','admin','announcements','support'].forEach(tab => $('tab-' + tab).classList.toggle('hidden', tab !== selected));
+  ['overview','payments','courses','admin','announcements','support','finance'].forEach(tab => $('tab-' + tab)?.classList.toggle('hidden', tab !== selected));
   if (selected === 'support') loadCandidateSupportTickets();
   if (selected === 'courses') { loadCandidateVideos(); loadCandidateHomework(); }
+  if (selected === 'finance') loadAdminPayments('financePaymentList', 'financePaymentStatus');
   if (selected === 'admin') { loadAdminMetrics(); loadAdminAdjustments(); loadAdminUrgentEngine(); loadAdminHomework(); loadAdminPayments(); loadAdminServiceRequests(); loadAdminDiagnosticRequests(); loadAdminInscriptions(); loadAdminPremiumOptions(); loadAdminAnnouncements(); loadAdminCourses(); loadAdminDailyExercises(); loadAdminSupportTickets(); loadAdminVideos(); }
 }));
 
