@@ -142,3 +142,13 @@ Le commit `6bf4c93a08c8773bd92c114b75109e3972716717` a déclenché le run GitHub
 3. Réaliser les essais positifs/négatifs de consultation et de téléchargement lorsque des ressources réelles autorisées seront disponibles.
 4. Définir les restrictions de partage côté fournisseur pour les vidéos externes si nécessaire.
 5. Réexaminer séparément les écarts PRODUCTION ; aucune modification PRODUCTION n'a été effectuée.
+
+
+### Validation CI finale — run 14
+
+- Le run `52400547894` sur le commit documentaire `e6eec609dfcf857807b8a26461092b0a3b5aa042` est terminé avec la conclusion `success`.
+- Étape de tests : 116 tests, 116 réussis, 0 échec.
+- Étape Deno : contrôles de `candidate-list-videos/index.ts` et `activate-candidate-account/index.ts` exécutés avec succès.
+- Les jobs de préparation, tests, vérifications Edge et nettoyage sont tous terminés avec succès.
+- Le run 13 (`52400447289`) a été annulé par la concurrence du workflow après que ses étapes de test et Deno aient réussi ; le run 14 constitue la preuve CI complète à retenir.
+- Lien du run : https://github.com/LS-PSYCHOPEDA27/ls-psychopeda-portal-test/actions/runs/52400547894
