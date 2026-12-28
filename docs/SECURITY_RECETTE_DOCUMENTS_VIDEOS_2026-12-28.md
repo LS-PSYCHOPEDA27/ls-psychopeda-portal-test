@@ -96,3 +96,49 @@ Ces assertions ont été réalignées sur le comportement actuel. Un test suppl�
 - Validation CI complète : en attente du prochain run non annulé.
 - Tests de téléchargement avec un objet réel, et tests complets des cinq profils : non exécutés, car ils nécessitent des identités/objets de recette existants ou autorisés.
 - PRODUCTION : aucune modification effectuée.
+
+## Addendum — audit complémentaire du 28 décembre 2026
+
+### Ancienne fonction globale de droits
+
+- L'ancienne fonction `private.candidate_access_level()` calculait le montant de scolarité confirmé au niveau global du compte, sans filtrer `verified_at` ni rattacher les paiements à une inscription.
+- Les politiques et fonctions de contrôle documentaire/cours examinées utilisent désormais `private.candidate_access_level_for_formation(formation)`, et non l'ancienne fonction globale.
+- Aucune dépendance SQL directe (fonction, vue ou politique) vers l'ancienne fonction n'a été trouvée. Le fichier client `site/candidate-portal.js` examiné ne l'appelle pas non plus. Les fonctions Edge critiques consultées n'en font pas usage.
+- La migration TEST `20261228223559_retire_legacy_global_candidate_access_level` a été appliquée : EXECUTE retiré à PUBLIC, anon et authenticated ; EXECUTE conservé à service_role.
+- Vérification après migration : anon=false, authenticated=false, service_role=true. La fonction de calcul par formation reste en place.
+- Source GitHub : `supabase/migrations/20261228223559_retire_legacy_global_candidate_access_level.sql`.
+- Commit : `6bf4c93a08c8773bd92c114b75109e3972716717`.
+- Limite : cette conclusion couvre les dépendances SQL et les fichiers/fonctions applicatifs effectivement inspectés ; elle ne constitue pas une preuve exhaustive sur d'éventuels scripts externes non présents dans le dépôt.
+
+### Paramètres Auth renforçables sans l'option anti-fuites
+
+La documentation Supabase confirme que le contrôle des mots de passe compromis est réservé à Pro et supérieur. En revanche, les exigences de robustesse du mot de passe sont configurables séparément dans Authentication > Sign In / Providers :
+- longueur minimale à maintenir au moins à 10 caractères dans le formulaire, et à régler côté Auth à 12 caractères ou plus ;
+- exiger majuscules, minuscules, chiffres et symboles si la compatibilité des candidats le permet ;
+- maintenir la confirmation d'adresse e-mail ;
+- limiter la durée des OTP et liens à 3 600 secondes maximum ;
+- examiner les limites de débit Auth et activer CAPTCHA sur inscription/connexion/récupération si les tests de compatibilité le permettent.
+
+Ces paramètres Auth ne sont pas lisibles depuis les outils de base de données utilisés pour cet audit. Leur valeur actuelle n'est donc pas certifiée ici et aucune modification du paramétrage Auth n'a été faite. Référence : https://supabase.com/docs/guides/auth/password-security et https://supabase.com/docs/guides/security/production-checklist.
+
+### Consultation et téléchargement
+
+- `candidate-list-videos` est active en TEST (version 5, verify_jwt=false) ; elle vérifie elle-même le jeton via Auth, exige un e-mail confirmé et le rôle candidat, puis lit la table avec le jeton utilisateur afin que la RLS s'applique.
+- `candidate-portal-api` vérifie aussi le jeton, l'e-mail confirmé et le profil candidat pour ses actions candidat. Le portail lit cours/leçons/documents directement avec le client Supabase et la RLS.
+- Le portail ouvre les documents via `createSignedUrl(..., 60)`, après que la requête RLS a retourné le document. La politique Storage associe `storage.objects.name` à `documents.storage_path` et appelle `private.candidate_can_access_document`.
+- Les deux buckets TEST sont privés : `payment-proofs` (5 Mio, PDF/JPEG/PNG) et `premium-documents` (20 Mio, PDF/JPEG/PNG). Le comptage des objets Storage est nul.
+- Les politiques de cours, leçons, documents, vidéos et devoirs examinées ciblent les rôles attendus ; la vidéo gratuite publiée peut être lue par anon selon la politique explicite, tandis que les niveaux partiel/complet exigent un candidat actif.
+- Les essais positifs de lecture/téléchargement et les essais de refus sur objets réels restent impossibles en l'absence de ressources. Aucun contenu, candidat ou paiement artificiel n'a été créé.
+- Réserve vidéo : le champ `playback_url` est une URL externe renvoyée au candidat ; les restrictions de partage/DRM dépendent du fournisseur vidéo et ne sont pas garanties par la RLS.
+
+### CI après révocation de l'ancienne fonction
+
+Le commit `6bf4c93a08c8773bd92c114b75109e3972716717` a déclenché le run GitHub Actions `52400447289` (run 13). Au moment de cet addendum, ce run est encore en file d'attente ; son résultat final doit être contrôlé avant de déclarer le dernier commit vert.
+
+### Réserves restantes
+
+1. Activer la protection des mots de passe compromis après passage à Supabase Pro (ou supérieur).
+2. Lire et consigner les valeurs Auth effectives dans le Dashboard avant ouverture réelle ; aucune valeur n'a été changée ici.
+3. Réaliser les essais positifs/négatifs de consultation et de téléchargement lorsque des ressources réelles autorisées seront disponibles.
+4. Définir les restrictions de partage côté fournisseur pour les vidéos externes si nécessaire.
+5. Réexaminer séparément les écarts PRODUCTION ; aucune modification PRODUCTION n'a été effectuée.
