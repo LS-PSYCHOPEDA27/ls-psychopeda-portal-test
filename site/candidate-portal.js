@@ -122,10 +122,11 @@ async function loadDashboard(user) {
     return;
   }
   const profile = profileResult.data;
-  const financeOnly = profile.role !== 'admin'
-    && Array.isArray(profile.roles)
-    && profile.roles.includes('finance_agent');
-  if (!['candidate', 'admin'].includes(profile.role) && !financeOnly) {
+  const roleList = Array.isArray(profile.roles) ? profile.roles : [];
+  const isAdmin = profile.role === 'admin' || roleList.includes('admin');
+  const isCandidate = profile.role === 'candidate' || roleList.includes('candidate');
+  const financeOnly = !isAdmin && (profile.role === 'finance_agent' || roleList.includes('finance_agent'));
+  if (!isCandidate && !isAdmin && !financeOnly) {
     status('dashboardStatus', 'Ce compte ne possède pas de rôle autorisé pour ce portail.', 'error');
     await client.auth.signOut();
     showDashboard(false);
@@ -136,7 +137,7 @@ async function loadDashboard(user) {
     ? 'Espace financier'
     : `Bienvenue, ${profile.display_name || 'candidat'}`;
   $('welcomeSub').textContent = profile.email || user.email || 'Compte connecté.';
-  $('adminTabButton').classList.toggle('hidden', profile.role !== 'admin');
+  $('adminTabButton').classList.toggle('hidden', !isAdmin);
   $('financeTabButton').classList.toggle('hidden', !financeOnly);
 
   if (financeOnly) {
