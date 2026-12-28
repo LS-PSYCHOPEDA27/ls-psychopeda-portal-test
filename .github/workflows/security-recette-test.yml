@@ -1,0 +1,50 @@
+name: Recette sécurité TEST
+
+on:
+  push:
+    branches:
+      - sec-remediation-20261227
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-recette-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build, tests et vérification des fonctions Edge
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Construire et exécuter les tests du portail TEST
+        env:
+          SUPABASE_ENVIRONMENT: test
+          SUPABASE_PROJECT_REF: efwkgksgpcwjcjbzwtia
+          PUBLIC_SITE_URL: https://ls-psychopeda27.github.io/ls-psychopeda-portal-test/
+          PUBLIC_SUPABASE_URL: https://efwkgksgpcwjcjbzwtia.supabase.co
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_build_only
+          ALLOW_PRODUCTION_PUBLIC_CLIENT: "false"
+          CONFIRM_PRODUCTION_PUBLIC_CLIENT: ''
+        run: npm run build
+
+      - name: Vérifier les fonctions Edge critiques
+        run: |
+          deno check --no-config --no-lock supabase/functions/candidate-list-videos/index.ts
+          deno check --no-config --no-lock supabase/functions/activate-candidate-account/index.ts

@@ -1,0 +1,163 @@
+project_id = "efwkgksgpcwjcjbzwtia"
+
+[functions.activate-candidate-account]
+verify_jwt = false
+
+[functions.admin-dashboard-metrics]
+verify_jwt = false
+
+[functions.admin-grant-premium-access]
+verify_jwt = false
+
+[functions.admin-list-announcements]
+verify_jwt = false
+
+[functions.admin-list-courses]
+verify_jwt = false
+
+[functions.admin-list-daily-exercises]
+verify_jwt = false
+
+[functions.admin-list-diagnostic-requests]
+verify_jwt = false
+
+[functions.admin-list-homework]
+verify_jwt = false
+
+[functions.admin-list-inscriptions]
+verify_jwt = false
+
+[functions.admin-list-payment-adjustments]
+verify_jwt = false
+
+[functions.admin-list-payments]
+verify_jwt = false
+
+[functions.admin-list-premium-options]
+verify_jwt = false
+
+[functions.admin-list-service-requests]
+verify_jwt = false
+
+[functions.admin-list-support-tickets]
+verify_jwt = false
+
+[functions.admin-list-urgent-engine]
+verify_jwt = false
+
+[functions.admin-list-videos]
+verify_jwt = false
+
+[functions.admin-return-homework]
+verify_jwt = false
+
+[functions.admin-review-urgent-engine-reservation]
+verify_jwt = false
+
+[functions.admin-update-diagnostic-request]
+verify_jwt = false
+
+[functions.admin-update-inscription]
+verify_jwt = false
+
+[functions.admin-update-payment-adjustment]
+verify_jwt = false
+
+[functions.admin-update-service-request]
+verify_jwt = false
+
+[functions.admin-update-support-ticket]
+verify_jwt = false
+
+[functions.admin-upsert-announcement]
+verify_jwt = false
+
+[functions.admin-upsert-course]
+verify_jwt = false
+
+[functions.admin-upsert-daily-exercise]
+verify_jwt = false
+
+[functions.admin-upsert-homework]
+verify_jwt = false
+
+[functions.admin-upsert-lesson]
+verify_jwt = false
+
+[functions.admin-upsert-urgent-engine-campaign]
+verify_jwt = false
+
+[functions.admin-upsert-video]
+verify_jwt = false
+
+[functions.admin-verify-payment]
+verify_jwt = false
+
+[functions.candidate-list-homework]
+verify_jwt = false
+
+[functions.candidate-list-payment-adjustments]
+verify_jwt = false
+
+[functions.candidate-list-service-requests]
+verify_jwt = false
+
+[functions.candidate-list-support-tickets]
+verify_jwt = false
+
+[functions.candidate-list-videos]
+verify_jwt = false
+
+[functions.candidate-portal-api]
+verify_jwt = false
+
+[functions.candidate-reply-support-ticket]
+verify_jwt = false
+
+[functions.candidate-request-payment-adjustment]
+verify_jwt = false
+
+[functions.candidate-submit-homework]
+verify_jwt = false
+
+[functions.daily-exercise-correction]
+verify_jwt = false
+
+[functions.daily-exercise-list]
+verify_jwt = false
+
+[functions.daily-exercise-quota]
+verify_jwt = false
+
+[functions.daily-exercise-request-otp]
+verify_jwt = false
+
+[functions.daily-exercise-submit]
+verify_jwt = false
+
+[functions.daily-exercise-visitor]
+verify_jwt = false
+
+[functions.dispatch-email-notifications]
+verify_jwt = false
+
+[functions.public-list-announcements]
+verify_jwt = false
+
+[functions.request-candidate-otp]
+verify_jwt = false
+
+[functions.resend-smoke-test]
+verify_jwt = true
+
+[functions.submit-diagnostic]
+verify_jwt = false
+
+[functions.submit-manual-payment]
+verify_jwt = false
+
+[functions.submit-service-request]
+verify_jwt = false
+
+[functions.submit-support-ticket]
+verify_jwt = false
