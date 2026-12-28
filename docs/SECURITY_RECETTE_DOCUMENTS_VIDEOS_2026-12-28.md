@@ -58,10 +58,41 @@ La fonction TEST `candidate-list-videos` authentifie le candidat puis lit `video
 
 Le workflow `.github/workflows/security-recette-test.yml` est déclenché par push sur la branche de remédiation et par pull request vers `main`. Il exécute `npm run build`, puis `deno check` sur la fonction de vidéos et la fonction d'activation du compte. Un fichier de workflow n'est pas une preuve de réussite : la validation ne sera acquise qu'après une exécution GitHub Actions réelle et l'examen de ses jobs.
 
+## Preuves de validation TEST
+
+- Migration appliquée par l'outil de migration Supabase, avec succès.
+- Version enregistrée dans l'historique Supabase : `20261228222206`.
+- Nom enregistré : `20261228150000_normalize_candidate_document_access_roles`.
+- Vérification transactionnelle sans écriture de données : le profil réel qui possède le rôle candidat secondaire est reconnu par le helper (`true`).
+- Pour ce même profil, les droits gratuit, partiel et complet sont tous refusés par la fonction d'accès aux contenus dans le contexte testé ; aucun droit de formation n'a été accordé.
+- L'accès à un identifiant de document inexistant est refusé.
+- Les définitions des deux fonctions confirment l'utilisation de `private.has_profile_role`.
+- Les RPC sensibles `admin_verify_payment` et `admin_grant_premium_access` restent exécutables uniquement par `service_role` dans TEST.
+- Les buckets TEST `payment-proofs` et `premium-documents` sont privés. La politique de lecture documentaire associe le chemin Storage à `documents.storage_path` et à la fonction d'autorisation.
+- Le portail crée un lien signé de 60 secondes pour ouvrir un document. Ce contrôle est utile, mais doit encore être testé avec un vrai compte autorisé et un vrai objet de test existant.
+
+## Résultat CI observé
+
+Le premier run réel `52398194767` a échoué. Il a exécuté 115 tests : 113 réussis et 2 échoués. Les deux échecs venaient d'assertions obsolètes :
+- le test du tableau de bord ne connaissait pas l'onglet `finance`, pourtant présent dans le portail ;
+- le test d'activation email exigeait encore `candidate_service_requests` et `inscriptions`, alors que le flux email actuel crée un profil candidat sans préinscription obligatoire et ne crée pas de paiement ni de droit de formation.
+
+Ces assertions ont été réalignées sur le comportement actuel. Un test supplémentaire vérifie la migration de contrôle des rôles. Les exécutions suivantes déclenchées par les commits intermédiaires ont été annulées par la règle de concurrence du workflow ; elles ne constituent pas des validations. Le prochain run complet doit être examiné jusqu'à son résultat final, y compris les contrôles Deno.
+
+## Écarts PRODUCTION à traiter séparément
+
+- Les buckets PRODUCTION sont `ls-ressources`, `ls-premium`, `ls-payment-proofs`, `diagnostic-payment-proofs` et `ls-archives-v2`, tous privés.
+- Les politiques de stockage PRODUCTION examinées ne comportent pas de politique de lecture équivalente à TEST pour le bucket `ls-ressources`. Les téléchargements de documents non Premium de ce bucket risquent donc d'être refusés.
+- La politique de lecture de la table `documents` en PRODUCTION autorise les profils dont le rôle principal n'est pas `candidate` à lire les documents non Premium, sans exiger le contrôle d'inscription/formation. Cette portée est plus large que la politique TEST et doit être resserrée après examen des besoins administratifs.
+- La fonction Edge `candidate-list-videos` est active en TEST, mais absente de la liste des fonctions PRODUCTION consultée.
+- Les vidéos TEST renvoient une URL externe `playback_url`. Les liens YouTube non répertoriés ou les liens de fournisseurs externes peuvent être partagés après accès. La RLS ne révoque pas ces liens.
+- Aucun de ces écarts PRODUCTION n'a été modifié.
+
 ## État
 
-- Préparation du correctif : documentée.
-- Application Supabase TEST : en attente de l'opération de migration dédiée.
-- Validation par profils réels : partielle ; le profil candidat secondaire existe, mais aucun agent financier n'est disponible dans les données TEST.
-- Exécution GitHub Actions : à confirmer par un run réel.
+- Correction SQL de contrôle des rôles : appliquée et vérifiée en TEST.
+- Fichiers de migration GitHub : renommés pour faire correspondre leur préfixe de version à l'historique TEST.
+- Recette documentée et tests unitaires corrigés.
+- Validation CI complète : en attente du prochain run non annulé.
+- Tests de téléchargement avec un objet réel, et tests complets des cinq profils : non exécutés, car ils nécessitent des identités/objets de recette existants ou autorisés.
 - PRODUCTION : aucune modification effectuée.
