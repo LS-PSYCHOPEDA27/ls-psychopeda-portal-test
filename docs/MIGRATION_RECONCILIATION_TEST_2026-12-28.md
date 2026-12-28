@@ -89,6 +89,12 @@ Branche : `sec-remediation-20261227`
 | `20261227125800` | `unify_verified_hybrid_document_entitlements_20261227` | **Manquant** |
 | `20261227125904` | `lockdown_payment_verification_rpc_20261227` | **Manquant** |
 
+## Mise à jour après préparation
+- Un fichier correctif forward-only a été ajouté : `supabase/migrations/20261228120000_harden_payment_rpc_role_and_tuition_snapshot.sql`.
+- Il s'agit d'une migration **préparée**, non appliquée : elle ne figure pas dans l'historique Supabase TEST (69 versions inchangées).
+- Le fichier a passé une exécution transactionnelle de validation suivie d'un `ROLLBACK` dans TEST. Les contrôles observés : rôle administrateur reconnu, aucun accès `authenticated` à la RPC, accès `service_role` conservé, snapshot vide renvoyant zéro et dates nulles.
+- Les 4 fichiers SQL historiques recensés ci-dessus restent les seules correspondances exactes de l'historique ; le nouveau fichier est une migration corrective future, pas une reconstitution historique.
+
 ## Décision de sûreté
 1. Ne pas recréer les migrations manquantes à partir des seuls noms : leur SQL original n'est pas disponible dans cette branche.
 2. Ne pas marquer artificiellement les versions comme appliquées ou non appliquées.
