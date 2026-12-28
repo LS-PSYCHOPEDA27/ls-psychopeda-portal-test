@@ -18,8 +18,8 @@ test('politiques Storage délèguent les droits aux lignes documents et réserve
 
 test('migration TEST utilise le contrôle commun des rôles candidat pour documents et contenus',()=>{
   const sql=readFileSync(new URL('../supabase/migrations/20261228222206_20261228150000_normalize_candidate_document_access_roles.sql',import.meta.url),'utf8');
-  assert.equal((sql.match(/private\\.has_profile_role\\(pr\\.id, 'candidate'\\)/g)||[]).length,2);
-  assert.match(sql,/p\\.verified_at IS NOT NULL/);
-  assert.match(sql,/HAVING SUM\\(p\\.amount\\) >= 10000/);
-  assert.match(sql,/HAVING SUM\\(p\\.amount\\) >= 20000/);
+  assert.equal((sql.match(/private\.has_profile_role\(pr\.id, 'candidate'\)/g)||[]).length,2);
+  assert.match(sql,/p\.verified_at IS NOT NULL/);
+  assert.match(sql,/HAVING SUM\(p\.amount\) >= 10000/);
+  assert.match(sql,/HAVING SUM\(p\.amount\) >= 20000/);
 });
