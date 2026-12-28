@@ -34,7 +34,7 @@ test('candidate portal no longer queries absent generation tables or columns', (
 });
 
 test('le tableau de bord admin est réellement affichable et charge sa file', () => {
-  assert.match(js, /\['overview','payments','courses','admin','announcements','support'\]/);
+  assert.match(js, /\['overview','payments','courses','admin','announcements','support','finance'\]/);
   assert.match(js, /if \(selected === 'admin'\) \{ loadAdminMetrics\(\); loadAdminAdjustments\(\); loadAdminUrgentEngine\(\); loadAdminHomework\(\); loadAdminPayments\(\); loadAdminServiceRequests\(\); loadAdminDiagnosticRequests\(\); loadAdminInscriptions\(\); loadAdminPremiumOptions\(\); loadAdminAnnouncements\(\); loadAdminCourses\(\); loadAdminDailyExercises\(\); loadAdminSupportTickets\(\); loadAdminVideos\(\); \}/);
 });
 
@@ -69,7 +69,7 @@ test('le portail candidat et la préinscription utilisent Supabase Edge, sans d�
   assert.match(publicRequest, /functions\/v1\/submit-service-request/);
 });
 
-test('création de compte par e-mail protégée par préinscription et code OTP', () => {
+test('création de compte par e-mail vérifié et code OTP sans préinscription obligatoire', () => {
   assert.match(html, /id="signupName"[^>]*required/);
   assert.match(html, /id="signupEmail"[^>]*type="email"[^>]*required/);
   assert.match(html, /id="signupPassword"[^>]*minlength="10"[^>]*required/);
@@ -84,8 +84,9 @@ test('création de compte par e-mail protégée par préinscription et code OTP'
   assert.doesNotMatch(js, /type:'sms'|signInWithOtp\(\{phone/);
   const activation = readFileSync(new URL('../supabase/functions/activate-candidate-account/index.ts', import.meta.url), 'utf8');
   assert.match(activation, /email_confirmed_at/);
-  assert.match(activation, /candidate_service_requests/);
-  assert.match(activation, /inscriptions/);
+  assert.match(activation, /role:"candidate"/);
+  assert.match(activation, /access_mode:"active"/);
+  assert.doesNotMatch(activation, /candidate_service_requests|inscriptions|payments/);
 });
 
 test('la préinscription publique exige un e-mail et ne collecte aucun téléphone', () => {
