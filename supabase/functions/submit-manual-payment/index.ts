@@ -25,7 +25,6 @@ async function proofObjectExists(userId: string, proofPath: string): Promise<boo
   });
   return response.ok;
 }
-function normalizePhone(input:unknown) { const d=String(input??"").replace(/\D/g,""); const n=d.startsWith("225")?d.slice(3):d; if(!/^(01|05|07)\d{8}$/.test(n)) throw new Error("PHONE_INVALID"); return `+225${n}`; }
 async function rateLimit(uid:string) { const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`create_payment|${uid}|${KEY}`)); const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""); const r=await db("rpc/consume_payment_rate_limit",{method:"POST",body:JSON.stringify({p_scope:"create_payment",p_key_hash:hash,p_window_seconds:3600,p_limit:10})}); if(!r.ok) throw new Error("RATE_LIMIT_FAILED"); const j=await r.json(); const row=Array.isArray(j)?j[0]:j; return {allowed:row?.allowed===true,retry:Number(row?.retry_after_seconds||3600)}; }
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -60,7 +59,7 @@ Deno.serve(async(req)=>{
   if(service.needsInscription&&!UUID.test(inscriptionId))return reply(400,{ok:false,error:"Sélectionnez votre inscription."},h);
   if(!service.needsDiagnostic&&diagnosticId||!service.requestType&&serviceId||!service.needsInscription&&inscriptionId)return reply(400,{ok:false,error:"Association de demande incohérente."},h);
   const profileRes=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,display_name,phone,role,roles&limit=1`);if(!profileRes.ok)throw new Error("PROFILE_LOOKUP_FAILED");const profile=(await profileRes.json())[0];
-  if(!profile||!(Array.isArray(profile.roles)?profile.roles.includes("candidate"):profile.role==="candidate"))return reply(403,{ok:false,error:"Compte candidat requis."},h);
+  if(!profile||!(profile.role==="candidate"||(Array.isArray(profile.roles)&&profile.roles.includes("candidate"))))return reply(403,{ok:false,error:"Compte candidat requis."},h);
   const email=String(user.email).trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return reply(403,{ok:false,error:"Adresse e-mail du compte invalide."},h);if(profile.email&&String(profile.email).trim().toLowerCase()!==email)return reply(403,{ok:false,error:"L’adresse e-mail du profil ne correspond pas au compte connecté."},h);
   const duplicate=await db(`payments?reference=eq.${encodeURIComponent(ref)}&select=id,user_id,amount,status,payment_type,service_code,service_request_id,inscription_id&limit=1`);if(!duplicate.ok)throw new Error("DUPLICATE_CHECK_FAILED");
   const old=(await duplicate.json())[0];if(old){if(old.user_id===user.id&&old.amount===amount&&old.payment_type===service.type&&old.service_code===b.service_code&&old.status==="pending")return reply(200,{ok:true,duplicate:true,message:"Cette déclaration est déjà en attente de vérification."},h);return reply(409,{ok:false,error:"Cette référence est déjà utilisée."},h)}
