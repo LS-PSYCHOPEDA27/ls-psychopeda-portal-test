@@ -30,7 +30,7 @@ async function rateLimit(uid:string) { const digest=await crypto.subtle.digest("
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REF=/^[A-Za-z0-9][A-Za-z0-9._/-]{2,99}$/;
 const services:any={
- inscription:{label:"Inscription",amount:2000,type:"inscription",needsInscription:true},
+ inscription:{label:"Inscription",amount:2000,type:"inscription",needsInscription:true,requestType:"registration"},
  scolarite:{label:"Scolarité",type:"tuition",needsInscription:true,dynamic:true},
  auscultation:{label:"Auscultation",amount:1000,type:"auscultation",needsDiagnostic:true},
  plan_cadenas:{label:"PLAN-CADENAS",amount:1000,type:"other",requestType:"plan_cadenas"},
