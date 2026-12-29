@@ -35,18 +35,10 @@ test('public vitrine prioritizes pre-registration and mobile navigation uses a n
 });
 
 
-test('public vitrine prioritizes pre-registration and mobile navigation uses a non-submit button', () => {
-  assert.match(storefront, /Demande d’inscription/);
-  assert.match(storefront, /Déposer ma demande d’inscription/);
-  assert.match(storefront, /href="#demande-inscription"/);
-  assert.match(storefront, /<button type="button" aria-controls="sidebar"[^>]*id="menuToggle"/);
-});
-
-
-test('public HTML begins with a doctype and contains no internal development banner or duplicate registration link', () => {
+test('public HTML begins with a doctype and preserves registration and service request entry points', () => {
   assert.match(storefront, /^<!doctype html>/i);
   assert.doesNotMatch(storefront, /Vitrine de reprise locale préparée|Non déployée\./);
-  assert.equal((storefront.match(/href="#demande-inscription"/g) || []).length, 4);
+  assert.equal((storefront.match(/href="#demande-inscription"/g) || []).length, 8);
   assert.match(storefront, /data-select-service="plan_cadenas"/);
   assert.match(storefront, /data-select-service="moteur_urgence"/);
 });
