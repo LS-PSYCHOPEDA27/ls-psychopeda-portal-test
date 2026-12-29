@@ -7,7 +7,7 @@ function headers(o:string,methods:string){return {"Content-Type":"application/js
 function out(s:number,b:Record<string,unknown>,h:HeadersInit){return new Response(JSON.stringify(b),{status:s,headers:h})}
 async function db(path:string,init:RequestInit={}){const h=new Headers(init.headers);h.set("apikey",KEY);h.set("Content-Type","application/json");if(!KEY.startsWith("sb_secret_"))h.set("Authorization",`Bearer ${KEY}`);return fetch(`${BASE.replace(/\/$/,"")}/rest/v1/${path}`,{...init,headers:h})}
 async function auth(token:string){const r=await fetch(`${BASE.replace(/\/$/,"")}/auth/v1/user`,{headers:{apikey:KEY,Authorization:`Bearer ${token}`}});return r.ok?await r.json():null}
-async function admin(uid:string){const r=await db(`profiles?id=eq.${encodeURIComponent(uid)}&select=role&limit=1`);if(!r.ok)throw new Error("ROLE_LOOKUP_FAILED");return (await r.json())[0]?.role==="admin"}
+async function admin(uid:string){const r=await db(`profiles?id=eq.${encodeURIComponent(uid)}&select=role,roles&limit=1`);if(!r.ok)throw new Error("ROLE_LOOKUP_FAILED");const p=(await r.json())[0];return p?.role==="admin"||(Array.isArray(p?.roles)&&p.roles.includes("admin"))}
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 Deno.serve(async(req)=>{const origin=req.headers.get("origin")??"";if(!ORIGINS.has(origin))return new Response("Origine non autorisée.",{status:403});const h=headers(origin,"POST, OPTIONS");if(req.method==="OPTIONS")return new Response(null,{status:204,headers:h});if(req.method!=="POST")return out(405,{ok:false,error:"Méthode non autorisée."},h);
