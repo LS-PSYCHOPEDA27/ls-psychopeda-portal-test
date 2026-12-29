@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/github-pages-workflow
+      - sec-remediation-20261227
   pull_request:
     branches:
       - main
@@ -50,7 +51,7 @@ jobs:
 
   deploy:
     name: Publier sur GitHub Pages
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sec-remediation-20261227'
     needs: build
     runs-on: ubuntu-latest
     environment:
