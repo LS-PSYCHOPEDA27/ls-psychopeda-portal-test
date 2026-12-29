@@ -9,7 +9,7 @@
 <title>LS-PSYCHOPEDA | Portail officiel</title>
 <style>
     :root {
-      --orange:#ff6b00; --green:#0a2f1d; --dark:#121212; --panel:#1b1b1b;
+      --orange:#f39a62; --green:#0a2f1d; --dark:#121212; --panel:#1b1b1b;
       --muted:#b3b3b3; --line:rgba(255,255,255,.09); --white:#fff;
     }
     *{box-sizing:border-box}
@@ -96,7 +96,7 @@
     }
   
 /* === LS-PSYCHOPEDA 2027 : vitrine premium === */
-:root{--orange:#ff7417;--green:#0d6b3c;--dark:#101319;--panel:#191f28;--muted:#c2c8d0;--line:rgba(255,255,255,.11)}
+:root{--orange:#f39a62;--green:#0d6b3c;--dark:#101319;--panel:#191f28;--muted:#c2c8d0;--line:rgba(255,255,255,.11)}
 body{background:radial-gradient(ellipse at 80% 0%,rgba(255,116,23,.13),transparent 34%),#101319}
 .sidebar{background:#090d12}
 .brand-mark{border:1px solid rgba(255,116,23,.35)}
@@ -197,6 +197,23 @@ footer{color:#a0a8b2}
 .public-pricing-foot p{margin:0;color:#d4e1d8;font-size:13px;max-width:760px}
 .public-pricing-foot .btn{flex-shrink:0;margin:0}
 .public-pricing-conditions{margin:15px 0 0;color:#aeb8c2;font-size:11px;line-height:1.6}
+
+.payment-contacts{margin-top:20px;padding:clamp(18px,3vw,26px);border-radius:20px;border:1px solid rgba(255,145,75,.5);background:linear-gradient(135deg,rgba(255,116,23,.12),rgba(13,107,60,.16))}
+.payment-contacts-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}
+.payment-contacts-heading h3{margin:0;color:#fff;font-size:clamp(20px,2.5vw,26px)}
+.payment-contacts-heading p:not(.eyebrow){margin:7px 0 0;color:#c8d1d8;font-size:13px}
+.payment-contacts-tag{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:rgba(255,116,23,.16);border:1px solid rgba(255,145,75,.38);color:#ffbf91;font-size:11px;font-weight:900;letter-spacing:.5px}
+.payment-contacts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.payment-contact-card{padding:18px;border-radius:15px;background:rgba(8,13,18,.72);border:1px solid rgba(255,255,255,.13)}
+.payment-contact-card p{margin:0;color:#f6b27c;font-size:12px;font-weight:900;letter-spacing:.4px}
+.payment-contact-card strong{display:block;margin:9px 0 3px;color:#fff;font-size:clamp(24px,3vw,32px);font-weight:950;letter-spacing:.2px}
+.payment-contact-card span{color:#c2c8d0;font-size:12px}
+.payment-proof{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:13px;padding:15px 17px;border-radius:14px;background:rgba(13,107,60,.24);border:1px solid rgba(100,220,145,.25)}
+.payment-proof p{margin:0;color:#dce8df;font-size:13px;line-height:1.55}
+.payment-proof a{flex-shrink:0;color:#fff;background:#0d6b3c;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:10px 15px;text-decoration:none;font-weight:900}
+.payment-contacts-note{margin:12px 0 0;color:#d0d7de;font-size:12px}
+@media(max-width:620px){.payment-contacts-heading{display:block}.payment-contacts-tag{margin-top:12px}.payment-contacts-grid{grid-template-columns:1fr}.payment-proof{display:block}.payment-proof a{display:inline-block;margin-top:10px}}
+
 @media(max-width:1000px){.public-pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.public-pricing-head{display:block}.public-pricing-grid{grid-template-columns:1fr}.public-pricing-foot{display:block}.public-pricing-foot .btn{margin-top:14px}.public-price-card{padding:19px}}
 
@@ -209,20 +226,55 @@ footer{color:#a0a8b2}
 .newsroom-feed{padding:20px;border-radius:19px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1);min-width:0}.newsroom-feed-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:13px}.newsroom-feed-head h3{margin:0;font-size:20px}.newsroom-count{font-size:11px;color:#aeb8c2}.newsroom-list{display:grid;gap:10px;max-height:390px;overflow:auto}.newsroom-item{padding:13px 14px;border-radius:13px;background:#202936;border:1px solid rgba(255,255,255,.08)}.newsroom-item h4{margin:0 0 5px;font-size:14px}.newsroom-item p{margin:0;color:#c0c9d2;font-size:12px;line-height:1.55;white-space:pre-wrap}.newsroom-item small{display:block;margin-top:8px;color:#ffb27d;font-size:10px}.newsroom-foot{margin:15px 0 0;color:#9faab5;font-size:11px;line-height:1.6}
 @media(max-width:760px){.newsroom-masthead{display:block}.newsroom-live{margin-top:14px}.newsroom-layout{grid-template-columns:1fr}.newsroom-lead{min-height:190px}.newsroom-ticker{align-items:flex-start;flex-direction:column;gap:5px}.newsroom-feed{padding:15px}}
 
-/* Tableau d'orientation des concours CAFOP et INFAS */
-.exam-summary{margin:30px 0;padding:clamp(22px,4vw,36px);border:1px solid rgba(255,145,75,.3);border-radius:25px;background:linear-gradient(135deg,#17222b,#17271f)}
+
+/* Refonte visuelle du journal : lecture claire, cartes aérées, couleurs de la marque */
+.newsroom{position:relative;overflow:hidden;background:linear-gradient(145deg,#111b24,#17242b 68%,#102b20);border:1px solid rgba(255,255,255,.12);border-top:4px solid transparent;border-image:linear-gradient(90deg,#ff6b00 0 33.33%,#fff 33.33% 66.66%,#168447 66.66% 100%) 1}
+.newsroom-masthead{align-items:center}
+.newsroom-masthead .eyebrow{color:#ff9a52}
+.newsroom-live{background:rgba(255,107,0,.08);border-color:rgba(255,107,0,.5);color:#ffd0ad}
+.newsroom-ticker{background:linear-gradient(100deg,#ff6b00,#d94e00);border:0;box-shadow:0 8px 22px rgba(255,107,0,.16)}
+.newsroom-ticker strong{color:#fff}
+.newsroom-layout{grid-template-columns:1fr;gap:16px}
+.newsroom-lead{min-height:0;padding:clamp(22px,4vw,34px);position:relative;background:linear-gradient(115deg,#0b5835,#10442f 62%,#17352b);border:1px solid rgba(117,226,160,.28);border-left:5px solid #ff6b00}
+.newsroom-lead:after{content:"À LA UNE";position:absolute;right:22px;top:22px;padding:7px 11px;border-radius:99px;background:#fff;color:#0b5835;font-size:10px;font-weight:900;letter-spacing:1px}
+.newsroom-lead .newsroom-kicker{color:#ffc18e}
+.newsroom-lead h3{max-width:850px;margin:13px 0 10px;font-size:clamp(24px,3.2vw,36px);line-height:1.15}
+.newsroom-lead p{max-width:850px;font-size:14px;line-height:1.75}
+.newsroom-lead small{display:inline-block;margin-top:16px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.1);color:#fff;font-size:11px}
+.newsroom-feed{padding:clamp(16px,3vw,24px);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12)}
+.newsroom-feed-head{align-items:center;margin-bottom:18px}
+.newsroom-feed-head .eyebrow{color:#ff9a52}
+.newsroom-feed-head h3{font-size:clamp(20px,2.5vw,26px)}
+.newsroom-count{padding:6px 10px;border-radius:99px;background:rgba(22,132,71,.2);color:#b9efce}
+.newsroom-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;max-height:none;overflow:visible}
+.newsroom-item{min-width:0;min-height:155px;padding:17px;background:linear-gradient(145deg,#fff,#f3f6f4);border:1px solid rgba(255,255,255,.65);border-top:3px solid #168447;border-radius:14px;color:#17232b;box-shadow:0 8px 20px rgba(0,0,0,.12);transition:transform .18s ease,box-shadow .18s ease}
+.newsroom-item:hover{transform:translateY(-3px);box-shadow:0 13px 26px rgba(0,0,0,.2)}
+.newsroom-item h4{font-size:15px;line-height:1.4;color:#123c2a}
+.newsroom-item p{margin-top:8px;color:#46545c;font-size:13px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.newsroom-item small{margin-top:12px;color:#d95b0b;font-weight:800}
+.newsroom-foot{padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+@media(max-width:900px){.newsroom-layout{grid-template-columns:1fr}.newsroom-lead{min-height:0}.newsroom-list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.newsroom-item{transition:none}.newsroom-item:hover{transform:none}}
+
+/* Besoins prioritaires : quatre groupes de concours, adaptés au mobile */
+.exam-summary{margin:30px 0;padding:clamp(20px,4vw,36px);border:1px solid rgba(255,145,75,.3);border-radius:25px;background:linear-gradient(135deg,#17222b,#17271f)}
 .exam-summary h2{margin:0;font-size:clamp(23px,3vw,31px)}
 .exam-summary .exam-intro{margin:8px 0 20px;color:#c3cbd3;font-size:14px}
-.exam-table-wrap{overflow-x:auto;border:1px solid rgba(255,255,255,.12);border-radius:15px}
-.exam-table{width:100%;border-collapse:collapse;min-width:570px;background:rgba(0,0,0,.16)}
-.exam-table th,.exam-table td{padding:15px 17px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px}
-.exam-table th{background:rgba(255,116,23,.14);color:#ffbd91;font-size:12px;letter-spacing:.6px;text-transform:uppercase}
-.exam-table td:first-child{font-weight:800;color:#fff;width:34%}
-.exam-table tr:last-child td{border-bottom:0}
+.priority-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.priority-group{min-width:0;padding:19px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:rgba(0,0,0,.19)}
+.priority-group h3{margin:0 0 13px;color:#ffbd91;font-size:17px;letter-spacing:.35px}
+.priority-group ul{margin:0;padding-left:19px;color:#eef2f5;font-size:14px;line-height:1.9}
+.priority-track{padding:12px 13px;border-radius:12px;background:rgba(255,255,255,.055)}
+.priority-track+.priority-track{margin-top:10px}
+.priority-track h4{margin:0 0 6px;color:#fff;font-size:13px}
+.priority-track ul{font-size:13px;line-height:1.8}
 .exam-summary .exam-note{margin:15px 0 0;color:#aeb8c2;font-size:12px;line-height:1.6}
+@media(max-width:640px){.priority-groups{grid-template-columns:1fr}.priority-group{padding:16px}}
 
 </style>
+
 <style>
+
 /* Refonte visuelle TEST — LS-PSYCHOPEDA 2027 */
 :root{--orange:#f47721;--green:#087443;--dark:#14251d;--panel:#fff;--muted:#5c6b63;--line:#e3ebe5;--white:#fff;color-scheme:light}
 body{background:#f5f8f5!important;color:#17251e!important;font-family:Inter,system-ui,Arial,sans-serif!important}
@@ -241,8 +293,9 @@ h1,h2,h3{color:#17251e!important}
 .resource-list a{background:#fff!important;border-color:#dce7df!important;color:#1b3425!important}
 footer{color:#748078!important;border-color:#e1e9e3!important}
 @media(max-width:800px){.sidebar{display:none!important}main{margin-left:0!important;padding:22px 16px 42px!important}.mobile-head{display:flex!important}.hero{display:block!important}.hero-side{justify-items:stretch!important;margin-top:18px}.grid{grid-template-columns:1fr!important}.card{padding:21px!important}}
-</style>
-  <style>
+
+
+
 /* Refonte UI TEST — vitrine responsive et parcours plus lisible */
 :root{--orange:#f47721;--green:#087443;--dark:#101820;--panel:#1a2530;--muted:#c5ced6;--line:rgba(255,255,255,.12)}
 body{background:radial-gradient(ellipse at 78% 2%,rgba(244,119,33,.16),transparent 34%),radial-gradient(ellipse at 8% 35%,rgba(8,116,67,.10),transparent 30%),#101820}
@@ -268,9 +321,34 @@ footer{padding-bottom:10px}
 @media(max-width:900px){main{padding-top:16px}.sidebar{background:#0b1319}.mobile-head{position:sticky;top:0;z-index:15;padding:8px 0;background:rgba(16,24,32,.94);backdrop-filter:blur(14px)}}
 @media(max-width:620px){.hero{padding:25px 20px;min-height:0}.hero h1{font-size:clamp(38px,11vw,48px);letter-spacing:-1.8px}.hero .lead{font-size:14px;line-height:1.7}.hero-actions{display:grid;grid-template-columns:1fr}.hero-actions .btn{width:100%}.section-title{align-items:start}.public-pricing,.newsroom,.program-panel{border-radius:20px}}
 
-  </style>
+  
+</style>
 </head>
 <body>
+<style>
+#ls-official-marquee{--ls-orange:#ff6b00;--ls-green:#0a7a3b;position:relative;z-index:30;display:flex;align-items:center;gap:16px;overflow:hidden;min-height:58px;padding:10px clamp(14px,3vw,30px);background:linear-gradient(100deg,#ff6b00 0%,#ffffff 50%,#0a7a3b 100%);border-bottom:3px solid #0a7a3b;color:#121212;font-family:Inter,Arial,sans-serif}
+#ls-official-marquee .ls-official-badge{flex:0 0 auto;padding:6px 11px;border:1px solid #0a2f1d;border-radius:5px;background:#0a2f1d;color:#fff;font-size:11px;font-weight:900;letter-spacing:1.5px}
+#ls-official-marquee .ls-marquee-window{min-width:0;flex:1;overflow:hidden}
+#ls-official-marquee .ls-marquee-track{display:flex;width:max-content;align-items:center;animation:ls-marquee-scroll 34s linear infinite}
+#ls-official-marquee .ls-marquee-item{flex:0 0 auto;padding-right:56px;font-size:13px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+#ls-official-marquee .ls-marquee-item strong{color:#0a2f1d}
+#ls-official-marquee .ls-marquee-cta{flex:0 0 auto;padding:8px 14px;border:1px solid #0a2f1d;border-radius:999px;background:#fff;color:#0a2f1d;font-size:11px;font-weight:900;text-decoration:none;white-space:nowrap}
+#ls-official-marquee .ls-marquee-cta:hover,#ls-official-marquee .ls-marquee-cta:focus-visible{background:#0a2f1d;color:#fff;outline-offset:3px}
+#ls-official-marquee:hover .ls-marquee-track,#ls-official-marquee:focus-within .ls-marquee-track{animation-play-state:paused}
+@keyframes ls-marquee-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){#ls-official-marquee .ls-marquee-track{animation:none;transform:none}#ls-official-marquee .ls-marquee-item[aria-hidden="true"]{display:none}}
+@media(max-width:640px){#ls-official-marquee{gap:9px;padding:9px 10px}#ls-official-marquee .ls-official-badge{font-size:9px;padding:6px 8px}#ls-official-marquee .ls-marquee-item{font-size:11px;padding-right:34px}#ls-official-marquee .ls-marquee-cta{font-size:10px;padding:8px 10px}}
+</style>
+<div id="ls-official-marquee" role="region" aria-label="Annonce officielle LS-PSYCHOPEDA">
+  <span class="ls-official-badge">OFFICIEL</span>
+  <div class="ls-marquee-window">
+    <div class="ls-marquee-track">
+      <span class="ls-marquee-item"><strong>LS-PSYCHOPEDA</strong> — Le portail est opérationnel pour les candidats au <strong>CAFOP, à l’INFAS, aux concours directs et professionnels.</strong> Réfléchir – Apprendre – Réussir.</span>
+      <span class="ls-marquee-item" aria-hidden="true"><strong>LS-PSYCHOPEDA</strong> — Le portail est opérationnel pour les candidats au <strong>CAFOP, à l’INFAS, aux concours directs et professionnels.</strong> Réfléchir – Apprendre – Réussir.</span>
+    </div>
+  </div>
+  <a class="ls-marquee-cta" href="#accueil">Accéder au portail</a>
+</div>
 <div class="layout">
 <aside aria-label="Navigation principale" class="sidebar" id="sidebar">
 <div class="brand">
@@ -280,7 +358,7 @@ footer{padding-bottom:10px}
 <nav class="nav">
 <a href="#demande-inscription">Demande d’inscription</a>
 <a href="./espace-candidat.html">Espace candidat</a>
-<a class="active" href="#accueil">▦   Tableau de bord</a>
+<a class="active" href="./admin.html">▦   Tableau de bord administrateur</a>
 <a href="#auscultation">◎   Auscultation</a>
 <a href="#plan-cadenas">⚿   PLAN-CADENAS</a>
 <a href="#moteur">⚡   Moteur d'urgence</a>
@@ -301,10 +379,11 @@ footer{padding-bottom:10px}
 <h1>Votre réussite<br/>commence ici.</h1>
 <p class="lead">Votre espace de préparation aux concours professionnels et directs. Préparez les concours avec une méthode claire : évaluez vos besoins, organisez vos révisions et accédez aux ressources pédagogiques.</p>
 </div>
-<div class="hero-side"><a class="whatsapp-highlight" href="https://wa.me/2250708613175" rel="noopener" target="_blank"><span class="wa-icon">☏</span><span><small>WHATSAPP OFFICIEL</small><strong>07 08 61 31 75</strong></span></a><div class="deadline"><span>DATE LIMITE D'INSCRIPTION</span><strong>11 DÉCEMBRE 2026</strong></div></div>
+<div class="hero-side"><a class="whatsapp-highlight" href="https://wa.me/2250708613175" rel="noopener" target="_blank"><span class="wa-icon">☏</span><span><small>WHATSAPP OFFICIEL</small><strong>07 08 61 31 75</strong></span></a><div class="deadline"><span>INFORMATIONS SUR LES INSCRIPTIONS</span><strong>LES INSCRIPTIONS CONTINUENT JUSQU'À LA VEILLE DES COMPOSITIONS</strong></div></div>
 <div class="hero-actions">
-<a class="btn" href="#demande-inscription">Déposer ma demande d’inscription <span aria-hidden="true">→</span></a>
-<a class="btn secondary" href="#formations">Découvrir les formations</a>
+<a class="btn" href="./espace-candidat.html#signupForm">Créer mon compte candidat <span aria-hidden="true">→</span></a>
+<a class="btn secondary" href="#demande-inscription">Faire une demande d’inscription</a>
+<a class="btn ghost" href="#formations">Découvrir les formations</a>
 <a class="btn ghost" href="#auscultation">Faire mon diagnostic</a>
 </div>
 </header>
@@ -343,36 +422,45 @@ footer{padding-bottom:10px}
 </section>
 <section class="exam-summary" id="tableau-concours" aria-labelledby="examSummaryTitle">
   <p class="eyebrow">ORIENTATION DES CANDIDATS · SESSION 2027</p>
-  <h2 id="examSummaryTitle">Tableau récapitulatif des matières de composition</h2>
-  <p class="exam-intro">Repères de préparation pour les candidats aux concours du CAFOP et de l’INFAS, selon la filière choisie.</p>
-  <div class="exam-table-wrap">
-    <table class="exam-table">
-      <thead><tr><th>Concours / Filière</th><th>Matières de composition</th></tr></thead>
-      <tbody>
-        <tr><td>CAFOP – Instituteur adjoint</td><td>Français (étude de texte), Mathématiques, Culture générale. Une épreuve orale psychotechnique est également prévue.</td></tr>
-        <tr><td>INFAS – Infirmiers</td><td>Français, Culture générale, Biologie.</td></tr>
-        <tr><td>INFAS – Sages-femmes</td><td>Français, Culture générale, Biologie.</td></tr>
-        <tr><td>INFAS – Auxiliaires</td><td>Français, Mathématiques, Éducation civique et morale (ECM), Biologie.</td></tr>
-      </tbody>
-    </table>
+  <h2 id="examSummaryTitle">Besoins prioritaires</h2>
+  <p class="exam-intro">Retrouvez les matières regroupées par concours et par filière pour organiser votre préparation.</p>
+  <div class="priority-groups">
+    <article class="priority-group" aria-labelledby="priority-cafop">
+      <h3 id="priority-cafop">1. CAFOP</h3>
+      <ul><li>Français</li><li>Mathématiques</li><li>Culture générale</li><li>Tests psychotechniques</li></ul>
+    </article>
+    <article class="priority-group" aria-labelledby="priority-infas">
+      <h3 id="priority-infas">2. INFAS</h3>
+      <div class="priority-track"><h4>Infirmiers / Infirmières</h4><ul><li>Français</li><li>Culture générale</li><li>Biologie</li></ul></div>
+      <div class="priority-track"><h4>Auxiliaires</h4><ul><li>Français</li><li>Mathématiques</li><li>ECM</li><li>Biologie</li></ul></div>
+    </article>
+    <article class="priority-group" aria-labelledby="priority-direct">
+      <h3 id="priority-direct">3. CONCOURS DIRECTS</h3>
+      <ul><li>OPAJ</li><li>Culture générale</li><li>Logique</li><li>Mise au Net</li></ul>
+    </article>
+    <article class="priority-group" aria-labelledby="priority-professionnels">
+      <h3 id="priority-professionnels">4. CONCOURS PROFESSIONNELS</h3>
+      <ul><li>Logique</li><li>Statut général de la Fonction publique</li><li>Spécialité</li></ul>
+    </article>
   </div>
-  <p class="exam-note">Les matières peuvent varier selon le concours, la filière et l’avis officiel de la session. Les candidats doivent toujours vérifier les convocations et communiqués publiés par les autorités compétentes.</p>
+  <p class="exam-note">Les matières présentées constituent les axes de préparation proposés par LS-PSYCHOPEDA. Les candidats doivent également consulter les avis officiels propres à chaque concours et à chaque session.</p>
 </section>
 <section class="pricing-note" id="demande-inscription" aria-labelledby="publicRequestTitle">
   <p class="eyebrow">ORIENTATION &amp; PRÉINSCRIPTION</p>
   <h2 id="publicRequestTitle">Demandez votre accompagnement</h2>
-  <p>Choisissez votre prestation, renseignez votre profil et transmettez votre demande. La Direction l’examinera et vous communiquera les prochaines étapes. L’envoi de ce formulaire ne crée pas encore un compte candidat et ne confirme aucun paiement ni validation du dossier.</p>
+  <p>Choisissez votre prestation, renseignez votre profil et transmettez votre demande. La Direction l’examinera et vous communiquera les prochaines étapes. L’envoi de ce formulaire ne crée pas encore un compte candidat et ne confirme aucun paiement ni validation du dossier. Cette demande administrative est facultative et n’est pas une condition préalable à la création libre d’un compte candidat par e-mail.</p>
   <form id="publicServiceRequestForm">
     <div class="form-grid">
-      <div><label for="publicServiceType">Votre demande</label><select id="publicServiceType" required><option value="registration">Demande d’inscription — 2 000 F CFA</option><option value="plan_cadenas">PLAN-CADENAS — 1 000 F CFA</option><option value="premium_guide">Guide Premium — 5 000 F CFA</option><option value="moteur_urgence">Moteur d’urgence — 1 000 F CFA (15 places offertes sous réserve)</option><option value="coffre_fort">Coffre-fort Premium — 1 000 F CFA</option></select></div>
+      <div><label for="publicServiceType">Votre demande</label><select id="publicServiceType" required><option value="registration">Demande d’inscription — 2 000 F CFA</option><option value="plan_cadenas">PLAN-CADENAS — 1 000 F CFA</option><option value="premium_guide">Guide Premium — 5 000 F CFA</option><option value="moteur_urgence">Moteur d’urgence — demande de place (1 000 F CFA)</option><option value="coffre_fort">Coffre-fort Premium — 1 000 F CFA</option></select></div>
       <div><label for="publicFullName">Nom et prénoms</label><input id="publicFullName" maxlength="160" required autocomplete="name"></div>
-      <div><label for="publicEmail">Adresse e-mail (obligatoire)</label><input id="publicEmail" type="email" maxlength="254" autocomplete="email" required></div>
+      
+      <div><label for="publicEmail">Adresse e-mail (obligatoire)</label><input id="publicEmail" type="email" maxlength="254" required autocomplete="email"></div>
       <div><label for="publicLeadSource">Comment avez-vous connu LS-PSYCHOPEDA ?</label><select id="publicLeadSource" required><option value="">Sélectionner</option><option value="FACEBOOK">Facebook</option><option value="YOUTUBE">YouTube</option><option value="WHATSAPP">WhatsApp</option><option value="SMS">SMS</option><option value="EMAIL">E-mail</option><option value="SITE_WEB">Site internet</option><option value="PARRAINAGE">Parrainage</option><option value="AUTRE">Autre</option></select></div>
       <div id="publicLeadSourceDetailWrap" class="hidden"><label for="publicLeadSourceDetail">Précisez la source</label><input id="publicLeadSourceDetail" maxlength="160"></div>
-      <div><label for="publicPathway">Votre profil / parcours</label><select id="publicPathway"><option value="">Sélectionner</option><option>INFAS</option><option>CAFOP</option><option>Concours direct</option><option>Concours professionnel</option><option>Autre</option></select></div>
-      <div><label for="publicTargetExam">Concours ou formation visé(e)</label><select id="publicTargetExam"><option value="">Sélectionner</option><option>INFAS</option><option>CAFOP</option><option>CD (Concours Direct)</option><option>CP (Concours Professionnel)</option></select></div>
+       <div><label for="publicPathway">Votre profil / parcours</label><select id="publicPathway"><option value="">Sélectionner</option><option>CAFOP</option><option>INFAS – Infirmiers / Infirmières</option><option>INFAS – Auxiliaires</option><option>Concours directs</option><option>Concours professionnels</option><option>Autre</option></select></div>
+       <div><label for="publicTargetExam">Concours ou formation visé(e)</label><select id="publicTargetExam"><option value="">Sélectionner</option><option>CAFOP</option><option>INFAS – Infirmiers / Infirmières</option><option>INFAS – Auxiliaires</option><option>Concours directs</option><option>Concours professionnels</option></select></div>
       <div><label for="publicDiploma">Diplôme le plus élevé obtenu</label><select id="publicDiploma"><option value="">Sélectionner</option><option>CEPE</option><option>BEPC</option><option>CAP</option><option>BEP</option><option>BAC</option><option>BT</option><option>BTS</option><option>DUT</option><option>Licence</option><option>Master</option><option>Doctorat</option><option>Autre</option></select></div>
-      <div><label for="publicPriority">Besoin prioritaire</label><select id="publicPriority"><option value="">Sélectionner</option><option>Logique</option><option>Statut général de la Fonction publique</option><option>Psychopédagogie</option><option>OPAJ / Culture générale</option><option>Orientation et inscription</option></select></div>
+       <div><label for="publicPriority">Besoin prioritaire</label><select id="publicPriority"><option value="">Sélectionner</option><optgroup label="CAFOP"><option>Français – CAFOP</option><option>Mathématiques – CAFOP</option><option>Culture générale – CAFOP</option><option>Tests psychotechniques – CAFOP</option></optgroup><optgroup label="INFAS – Infirmiers / Infirmières"><option>Français – INFAS Infirmiers</option><option>Culture générale – INFAS Infirmiers</option><option>Biologie – INFAS Infirmiers</option></optgroup><optgroup label="INFAS – Auxiliaires"><option>Français – INFAS Auxiliaires</option><option>Mathématiques – INFAS Auxiliaires</option><option>ECM – INFAS Auxiliaires</option><option>Biologie – INFAS Auxiliaires</option></optgroup><optgroup label="CONCOURS DIRECTS"><option>OPAJ</option><option>Culture générale – Concours directs</option><option>Logique – Concours directs</option><option>Mise au Net</option></optgroup><optgroup label="CONCOURS PROFESSIONNELS"><option>Logique – Concours professionnels</option><option>Statut général de la Fonction publique</option><option>Spécialité</option></optgroup></select></div>
       <div class="full"><label for="publicMessage">Précisions (facultatif)</label><textarea id="publicMessage" maxlength="1200" rows="3"></textarea></div>
     </div>
     <div aria-hidden="true" style="position:absolute;left:-5000px"><label for="publicWebsite">Ne pas remplir</label><input id="publicWebsite" tabindex="-1" autocomplete="off"></div>
@@ -384,9 +472,10 @@ footer{padding-bottom:10px}
 <section class="showcase" id="exercices-quotidiens" aria-labelledby="dailyExerciseTitle">
   <div class="showcase-heading"><div><h2 id="dailyExerciseTitle">Espace des exercices quotidiens</h2><p>Logique · Statut général de la Fonction publique · Psychopédagogie</p></div></div>
   <div class="pricing-note">
-    <p>Deux essais gratuits au total, toutes matières confondues. Aucun numéro de téléphone, code SMS ou compte préalable n’est nécessaire pour ces deux essais. Le compteur est contrôlé côté serveur ; la correction reste différée.</p>
+    <p>Deux essais gratuits au total, toutes matières confondues. Connectez-vous à votre espace candidat avec votre adresse e-mail confirmée pour accéder aux exercices. La correction est différée et le compteur est contrôlé côté serveur.</p>
+    <a class="btn" href="./espace-candidat.html">Se connecter ou créer mon compte candidat</a>
     <p id="exerciseAuthStatus" class="note" role="status" aria-live="polite"></p>
-    <p id="exerciseQuotaStatus" class="note" role="status" aria-live="polite">Chargement de vos essais gratuits…</p>
+    <p id="exerciseQuotaStatus" class="note" role="status" aria-live="polite">Connectez-vous avec votre adresse e-mail confirmée pour consulter vos essais gratuits.</p>
   </div>
   <div id="dailyExerciseList" class="grid"><p class="note">Chargement des exercices du jour…</p></div>
 </section>
@@ -414,7 +503,7 @@ footer{padding-bottom:10px}
 <div class="icon">⚡</div><h3>Moteur d'urgence</h3>
 <p>Préparation intensive et accompagnement pour les candidats aux concours ciblés, selon les places disponibles.</p>
 <a class="btn service-validation" href="#demande-inscription" data-select-service="moteur_urgence">Demander une place →</a>
-<div class="urgent">⚠ Places limitées — disponibilité à confirmer</div>
+<p class="note">Pour demander une place, utilisez le formulaire. L’équipe vous répondra avec les conditions de la session et la disponibilité réelle avant tout règlement.</p>
 </article>
 <article class="card" id="ressources">
 <div class="icon">▤</div><h3>Hub de ressources</h3>
@@ -443,12 +532,26 @@ footer{padding-bottom:10px}
   </div>
   <div class="public-pricing-grid">
     <article class="public-price-card primary">
-      <h3>CAP Instituteur · Formation complète</h3>
-      <p>Préparation structurée aux trois domaines : Logique, Statut général de la Fonction publique et Psychopédagogie.</p>
+      <h3>Concours directs et professionnels · Formation complète</h3>
+      <p>Préparation aux concours directs (OPAJ, culture générale, logique et mise au net) et aux concours professionnels (logique, Statut général de la Fonction publique et spécialité).</p>
       <strong class="public-price-amount">20 000 F CFA</strong>
       <span class="public-price-caption">Scolarité complète</span>
       <div class="public-price-detail"><b>Inscription : 2 000 F CFA</b><br><b>Total à prévoir : 22 000 F CFA</b><br>Scolarité payable en deux tranches de 10 000 F CFA.</div>
       <span class="tag">Parcours complet</span>
+    </article>
+    <article class="public-price-card">
+      <h3>CAFOP · Formation complète</h3>
+      <p>Préparation au concours d'entrée au CAFOP.</p>
+      <strong class="public-price-amount">20 000 F CFA</strong>
+      <span class="public-price-caption">Scolarité</span>
+      <div class="public-price-detail"><b>Inscription : 2 000 F CFA</b><br><b>Total à prévoir : 22 000 F CFA</b><br>N.B. : 20 000 F CFA correspondent à la scolarité.</div>
+    </article>
+    <article class="public-price-card">
+      <h3>INFAS · Infirmiers, infirmières et auxiliaires</h3>
+      <p>Préparation aux parcours INFAS concernés.</p>
+      <strong class="public-price-amount">20 000 F CFA</strong>
+      <span class="public-price-caption">Scolarité</span>
+      <div class="public-price-detail"><b>Inscription : 2 000 F CFA</b><br><b>Total à prévoir : 22 000 F CFA</b><br>N.B. : 20 000 F CFA correspondent à la scolarité.</div>
     </article>
     <article class="public-price-card">
       <h3>Formation · Une seule matière</h3>
@@ -470,32 +573,60 @@ footer{padding-bottom:10px}
       <p>Un cadre pour organiser vos révisions, fixer vos objectifs et structurer votre progression.</p>
       <strong class="public-price-amount">1 000 F CFA</strong>
       <span class="public-price-caption">Accès sur demande</span>
-      <div class="public-price-detail">Les modalités d'accompagnement sont précisées avant confirmation.</div>
+      <div class="public-price-detail">Inclus : structuration du programme de révision et définition des objectifs de travail. Faites votre demande dans le formulaire ; l’équipe vous communiquera les modalités de suivi avant règlement.</div><a class="btn ghost" href="#demande-inscription" data-select-service="plan_cadenas">Demander PLAN-CADENAS</a>
     </article>
     <article class="public-price-card">
       <h3>Guides Premium</h3>
       <p>Des supports pédagogiques complémentaires pour renforcer votre préparation.</p>
       <strong class="public-price-amount">5 000 F CFA</strong>
       <span class="public-price-caption">Tarif des guides Premium</span>
-      <div class="public-price-detail">Disponibilité des titres et modalités de remise à confirmer auprès de l'équipe.</div>
+      <div class="public-price-detail">Supports pédagogiques complémentaires. Demandez le catalogue des titres et les modalités de remise dans le formulaire ; l’équipe vous répondra avant tout règlement.</div><a class="btn ghost" href="#demande-inscription" data-select-service="premium_guide">Demander le catalogue</a>
     </article>
     <article class="public-price-card">
       <h3>Moteur d'urgence</h3>
       <p>Accompagnement intensif selon les places et les conditions de la session.</p>
       <strong class="public-price-amount">1 000 F CFA</strong>
-      <span class="public-price-caption">Tarif annoncé · disponibilité à confirmer</span>
-      <div class="public-price-detail">Demandez confirmation des places et des conditions avant tout règlement.</div>
-      <span class="tag">Sur demande</span>
+      <span class="public-price-caption">Demande de place · 1 000 F CFA</span>
+      <div class="public-price-detail">Accompagnement intensif pour la préparation ciblée. Envoyez votre demande ; l’équipe vous communiquera la session, les places réellement ouvertes et les conditions avant tout règlement. Aucune place n’est réservée avant validation.</div>
+      <a class="btn ghost" href="#demande-inscription" data-select-service="moteur_urgence">Demander une place</a>
     </article>
     <article class="public-price-card">
       <h3>Coffre-fort Premium</h3>
-      <p>Accès aux ressources réservées, selon les conditions d'ouverture du service.</p>
+      <p>Accès aux ressources pédagogiques réservées aux bénéficiaires du service.</p>
       <strong class="public-price-amount">1 000 F CFA</strong>
-      <span class="public-price-caption">Tarif annoncé · activation à confirmer</span>
-      <div class="public-price-detail">L'accès et les ressources disponibles doivent être confirmés par l'équipe avant paiement.</div>
-      <span class="tag">Activation à confirmer</span>
+      <span class="public-price-caption">Demande d’accès · 1 000 F CFA</span>
+      <div class="public-price-detail">Envoyez votre demande d’accès via le formulaire. L’équipe vous indiquera les ressources incluses, les modalités d’activation et la procédure de règlement avant toute activation.</div>
+      <a class="btn ghost" href="#demande-inscription" data-select-service="coffre_fort">Demander l’accès</a>
     </article>
   </div>
+
+  <section class="payment-contacts" id="paiements" aria-labelledby="paymentContactsTitle">
+    <div class="payment-contacts-heading">
+      <div>
+        <p class="eyebrow">RÈGLEMENT DES FRAIS</p>
+        <h3 id="paymentContactsTitle">COORDONNÉES OFFICIELLES DE DÉPÔT</h3>
+        <p>Choisissez le numéro correspondant au réseau de paiement utilisé.</p>
+      </div>
+      <span class="payment-contacts-tag">DÉPÔTS OFFICIELS</span>
+    </div>
+    <div class="payment-contacts-grid">
+      <article class="payment-contact-card">
+        <p>ORANGE MONEY / WAVE</p>
+        <strong>07 08 61 31 75</strong>
+        <span>Pour les dépôts Orange Money et Wave.</span>
+      </article>
+      <article class="payment-contact-card">
+        <p>MTN MOBILE MONEY (MOMO) / WAVE</p>
+        <strong>05 86 45 63 53</strong>
+        <span>Pour les dépôts MTN MoMo et Wave.</span>
+      </article>
+    </div>
+    <div class="payment-proof">
+      <p><b>ENVOI DE LA PREUVE ET CONTACT WHATSAPP</b><br>Après le dépôt, transmettez votre preuve à notre WhatsApp officiel.</p>
+      <a href="https://wa.me/2250708613175" rel="noopener" target="_blank">07 08 61 31 75 ↗</a>
+    </div>
+    <p class="payment-contacts-note">Un dépôt n'est validé qu'après vérification par l'administration.</p>
+  </section>
   <div class="public-pricing-foot">
     <p><b>Prêt à commencer ?</b><br>Écrivez à l'équipe LS-PSYCHOPEDA pour confirmer votre parcours, les disponibilités et les modalités de règlement. Toute validation de paiement reste soumise à la vérification de votre dossier.</p>
     <a class="btn" href="https://wa.me/2250708613175?text=Bonjour%20LS-PSYCHOPEDA%2C%20j%27ai%20consult%C3%A9%20vos%20tarifs.%20Je%20souhaite%20confirmer%20ma%20prestation%20et%20les%20modalit%C3%A9s%20d%27inscription." rel="noopener" target="_blank">Choisir ma prestation ↗</a>
@@ -533,7 +664,8 @@ footer{padding-bottom:10px}
   }));
 </script>
 <script src="./public-service-request.js" defer></script>
-<script src="./public-announcements.js" defer></script>
+<script src="./public-announcements.js?v=20261216-1" defer></script>
 <script src="./public-exercises.js" defer></script>
+
 </body>
 </html>
