@@ -24,8 +24,10 @@ jobs:
     name: Vérifier et construire le site
     runs-on: ubuntu-latest
     steps:
-      - name: Récupérer le dépôt
+      - name: Récupérer le dépôt (source de remédiation TEST)
         uses: actions/checkout@v4
+        with:
+          ref: sec-remediation-20261227
 
       - name: Installer Node.js
         uses: actions/setup-node@v4
