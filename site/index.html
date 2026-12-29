@@ -242,6 +242,33 @@ h1,h2,h3{color:#17251e!important}
 footer{color:#748078!important;border-color:#e1e9e3!important}
 @media(max-width:800px){.sidebar{display:none!important}main{margin-left:0!important;padding:22px 16px 42px!important}.mobile-head{display:flex!important}.hero{display:block!important}.hero-side{justify-items:stretch!important;margin-top:18px}.grid{grid-template-columns:1fr!important}.card{padding:21px!important}}
 </style>
+  <style>
+/* Refonte UI TEST — vitrine responsive et parcours plus lisible */
+:root{--orange:#f47721;--green:#087443;--dark:#101820;--panel:#1a2530;--muted:#c5ced6;--line:rgba(255,255,255,.12)}
+body{background:radial-gradient(ellipse at 78% 2%,rgba(244,119,33,.16),transparent 34%),radial-gradient(ellipse at 8% 35%,rgba(8,116,67,.10),transparent 30%),#101820}
+.sidebar{background:linear-gradient(180deg,#09120f,#0d151d);border-right-color:rgba(255,255,255,.09)}
+.brand-name{color:#ff9a54}.nav a{border:1px solid transparent;transition:background .18s,border-color .18s,color .18s}
+.nav a:hover,.nav a.active{background:rgba(244,119,33,.13);border-color:rgba(244,119,33,.2);color:#ffad75}
+main{padding-top:34px}
+.hero{min-height:390px;border-radius:28px;border-color:rgba(255,255,255,.14);box-shadow:0 26px 70px rgba(0,0,0,.25)}
+.hero h1{max-width:760px;text-wrap:balance}
+.hero .lead{line-height:1.8}
+.hero-actions{gap:10px}
+.btn{box-shadow:0 8px 22px rgba(244,119,33,.14);transition:transform .18s,filter .18s,box-shadow .18s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(244,119,33,.2)}
+.card,.service-tile,.value-tile,.public-price-card{box-shadow:0 12px 32px rgba(0,0,0,.16)}
+.card{border-radius:22px}
+.section-title{margin-top:48px}
+.section-title h2,.showcase-heading h2{letter-spacing:-.5px}
+.service-tile{min-height:190px}
+.public-pricing,.newsroom,.program-panel{scroll-margin-top:24px}
+input,select,textarea{min-height:46px}
+:focus-visible{outline:3px solid rgba(255,173,117,.85);outline-offset:3px}
+footer{padding-bottom:10px}
+@media(max-width:900px){main{padding-top:16px}.sidebar{background:#0b1319}.mobile-head{position:sticky;top:0;z-index:15;padding:8px 0;background:rgba(16,24,32,.94);backdrop-filter:blur(14px)}}
+@media(max-width:620px){.hero{padding:25px 20px;min-height:0}.hero h1{font-size:clamp(38px,11vw,48px);letter-spacing:-1.8px}.hero .lead{font-size:14px;line-height:1.7}.hero-actions{display:grid;grid-template-columns:1fr}.hero-actions .btn{width:100%}.section-title{align-items:start}.public-pricing,.newsroom,.program-panel{border-radius:20px}}
+
+  </style>
 </head>
 <body>
 <div class="layout">
