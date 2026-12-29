@@ -23,6 +23,24 @@
     select,textarea{width:100%;padding:12px 13px;border-radius:10px;border:1px solid #424b58;background:#10151b;color:#fff;outline:none}
     select:focus,textarea:focus{border-color:var(--orange)}
 </style>
+<style>
+/* Refonte visuelle TEST — espace candidat */
+:root{--orange:#f47721;--green:#087443;--dark:#f4f8f5;--panel:#fff;--line:#e1e9e3;--muted:#5d6c63;--white:#17251e;color-scheme:light}
+body{background:radial-gradient(ellipse at 85% 0,rgba(244,119,33,.10),transparent 35%),#f4f8f5!important;color:#17251e!important}
+.shell{width:min(1120px,calc(100% - 32px))!important;padding-top:30px!important}
+.brand{color:#087443!important}.slogan{color:#6b7a70!important}
+.hero,.panel{background:#fff!important;border:1px solid #e1e9e3!important;box-shadow:0 12px 34px rgba(20,55,35,.055)!important;border-radius:20px!important}
+.hero{padding:30px!important}.hero h1,.panel h2,.panel h3{color:#17251e!important}.hero p,.muted{color:#5d6c63!important}
+.eyebrow{color:#087443!important}
+input,select,textarea{background:#f8fbf8!important;color:#17251e!important;border-color:#d6e2d9!important}
+label{color:#33473a!important}input:focus,select:focus,textarea:focus{border-color:#f47721!important}
+.btn{background:#f47721!important;color:#fff!important}.btn.secondary{background:#087443!important;color:#fff!important}.btn.ghost{color:#1d3426!important;border-color:#d6e2d9!important}
+.stat,.item{background:#f7faf7!important;border-color:#e1e9e3!important}.stat span,.empty,.foot{color:#68776e!important}
+th,td{border-color:#e1e9e3!important}th{color:#33473a!important}
+.tab{background:#f5f8f5!important;color:#33473a!important;border-color:#dce6df!important}.tab[aria-pressed="true"]{background:#087443!important;color:#fff!important;border-color:#087443!important}
+.warning{background:#fff8e8!important;color:#76551a!important}
+@media(max-width:720px){.shell{width:calc(100% - 20px)!important}.hero,.panel{padding:18px!important}}
+</style>
 </head>
 <body>
 <div class="shell">
