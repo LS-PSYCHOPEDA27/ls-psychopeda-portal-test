@@ -21,7 +21,7 @@ async function authenticate(req:Request){
  const p=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,role,roles,phone,access_mode&limit=1`);
  if(!p.ok)throw new Error("PROFILE_LOOKUP_FAILED");
  const profile=(await p.json())[0];
- if(!profile||!(Array.isArray(profile.roles)?profile.roles.includes("candidate"):profile.role==="candidate"))return {ok:false as const,status:403,error:"Compte candidat requis."};
+ if(!profile||!(profile.role==="candidate"||(Array.isArray(profile.roles)&&profile.roles.includes("candidate"))))return {ok:false as const,status:403,error:"Compte candidat requis."};
  if(profile.email&&String(profile.email).trim().toLowerCase()!==email)return {ok:false as const,status:403,error:"L’adresse e-mail du profil ne correspond pas au compte connecté."};
  return {ok:true as const,user,profile,token};
 }
