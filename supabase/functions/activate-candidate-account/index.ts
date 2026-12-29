@@ -26,7 +26,7 @@ Deno.serve(async(req:Request)=>{
   const pr=await db(`profiles?id=eq.${encodeURIComponent(user.id)}&select=id,email,role,roles,display_name&limit=1`);
   if(!pr.ok)throw new Error("PROFILE_LOOKUP_FAILED");
   const profile=(await pr.json())[0];
-  if(profile&&!(Array.isArray(profile.roles)?profile.roles.includes("candidate"):profile.role==="candidate"))return reply(403,{ok:false,error:"Ce compte ne possède pas le rôle candidat."},h);
+  if(profile&&!(profile.role==="candidate"||(Array.isArray(profile.roles)&&profile.roles.includes("candidate"))))return reply(403,{ok:false,error:"Ce compte ne possède pas le rôle candidat."},h);
   if(profile?.email&&String(profile.email).trim().toLowerCase()!==email)return reply(409,{ok:false,error:"L’adresse e-mail du profil ne correspond pas au compte Auth."},h);
   if(!profile){
    // La création du compte e-mail est libre et indépendante de la préinscription.
