@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
       if (detail.includes("admin_required")) return reply(403,{ok:false,error:"Droits administrateur requis."},h);
       if (detail.includes("human_validation_required") || detail.includes("latest_review_not_validated")) return reply(409,{ok:false,error:"Publication refusée : une validation administrative préalable est obligatoire."},h);
       if (detail.includes("article_already_published")) return reply(409,{ok:false,error:"Cette information possède déjà une publication."},h);
-      if (detail.includes("source_reference_required") || detail.includes("article_content_required") || detail.includes("invalid_publication_dates")) return reply(400,{ok:false,error:"La source, le contenu ou les dates ne satisfont pas aux exigences de publication."},h);
+      if (detail.includes("source_reference_required") || detail.includes("source_not_verified") || detail.includes("article_content_required") || detail.includes("invalid_publication_dates")) return reply(400,{ok:false,error:"La source doit être enregistrée, active et vérifiée ; le contenu et les dates doivent aussi être conformes."},h);
       throw new Error("INFO_PUBLICATION_FAILED");
     }
     return reply(200,{ok:true,announcement_id:await r.json(),message:"Publication créée après validation administrative."},h);
