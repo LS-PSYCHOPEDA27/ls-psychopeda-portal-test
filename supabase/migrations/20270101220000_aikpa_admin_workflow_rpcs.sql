@@ -105,6 +105,8 @@ as $$
 declare
   v_article public.info_articles%rowtype;
   v_last_decision text;
+  v_source_trust text;
+  v_source_active boolean;
   v_announcement_id uuid;
   v_body text;
 begin
@@ -154,8 +156,18 @@ begin
     raise exception 'article_already_published';
   end if;
 
-  if v_article.source_id is null and nullif(btrim(coalesce(v_article.source_url,'')), '') is null then
+  if v_article.source_id is null then
     raise exception 'source_reference_required';
+  end if;
+
+  select s.trust_level, s.is_active
+    into v_source_trust, v_source_active
+    from public.info_sources s
+   where s.id = v_article.source_id;
+
+  if not found or v_source_active is distinct from true
+     or v_source_trust not in ('official','verified') then
+    raise exception 'source_not_verified';
   end if;
 
   v_body := coalesce(
