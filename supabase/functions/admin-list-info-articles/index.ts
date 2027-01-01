@@ -33,13 +33,13 @@ async function db(path: string, init: RequestInit = {}) {
   headers.set("apikey", SERVICE);
   headers.set("Content-Type", "application/json");
   if (!SERVICE.startsWith("sb_secret_")) headers.set("Authorization", `Bearer ${SERVICE}`);
-  return fetch(`${BASE.replace(/\\/$/, "")}/rest/v1/${path}`, { ...init, headers });
+  return fetch(`${BASE.replace(/\/$/, "")}/rest/v1/${path}`, { ...init, headers });
 }
 async function requireAdmin(req: Request) {
-  const token = req.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return { ok: false as const, status: 401, error: "Session administrateur requise." };
   if (!PUBLIC || !BASE.startsWith("https://")) throw new Error("AUTH_CONFIG_MISSING");
-  const who = await fetch(`${BASE.replace(/\\/$/, "")}/auth/v1/user`, {
+  const who = await fetch(`${BASE.replace(/\/$/, "")}/auth/v1/user`, {
     headers: { apikey: PUBLIC, Authorization: `Bearer ${token}` }
   });
   if (!who.ok) return { ok: false as const, status: 401, error: "Session invalide." };
