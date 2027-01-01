@@ -27,7 +27,7 @@ begin
     raise insufficient_privilege using message = 'admin_required';
   end if;
 
-  if p_decision not in ('verified','correction_requested','validated','rejected') then
+  if p_decision is null or p_decision not in ('verified','correction_requested','validated','rejected') then
     raise exception 'invalid_decision';
   end if;
 
@@ -113,7 +113,7 @@ begin
     raise insufficient_privilege using message = 'admin_required';
   end if;
 
-  if p_audience not in ('all','candidates') then
+  if p_audience is null or p_audience not in ('all','candidates') then
     raise exception 'invalid_audience';
   end if;
 
@@ -143,7 +143,7 @@ begin
    order by r.created_at desc, r.id desc
    limit 1;
 
-  if v_last_decision <> 'validated' then
+  if v_last_decision is distinct from 'validated' then
     raise exception 'latest_review_not_validated';
   end if;
 
