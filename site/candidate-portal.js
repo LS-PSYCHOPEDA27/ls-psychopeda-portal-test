@@ -357,7 +357,7 @@ $('otpResendButton')?.addEventListener('click',async()=>{
   const button=$('otpResendButton');
   button.disabled=true;
   try {
-    const {error}=await client.auth.resend({type:'signup',email:pendingSignupEmail});
+    const {error}=await client.auth.resend({type:'signup',email:pendingSignupEmail,options:{emailRedirectTo:emailRedirectUrl()}});
     if(error) throw error;
     status('signupStatus','Un nouveau code de vérification a été demandé. Consultez votre boîte de réception et vos courriers indésirables.','ok');
   } catch {
