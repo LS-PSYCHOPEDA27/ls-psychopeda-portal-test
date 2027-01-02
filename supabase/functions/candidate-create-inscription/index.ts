@@ -94,6 +94,14 @@ Deno.serve(async (request: Request) => {
       throw new Error("SERVER_CONFIGURATION_UNAVAILABLE");
     }
 
+    const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+    if (!token) return reply(401, { ok: false, error: "Session candidat requise." }, headers);
+
+    const user = await authenticatedUser(token);
+    if (!user?.id || !UUID.test(user.id) || !user.email_confirmed_at || typeof user.email !== "string") {
+      return reply(403, { ok: false, error: "Vérifiez votre adresse e-mail avant de créer votre dossier." }, headers);
+    }
+
     const raw = await request.text();
     if (new TextEncoder().encode(raw).byteLength > 2048) {
       return reply(413, { ok: false, error: "Requête trop volumineuse." }, headers);
@@ -109,14 +117,6 @@ Deno.serve(async (request: Request) => {
     const serviceRequestId = String(body.service_request_id ?? "");
     if (!UUID.test(serviceRequestId)) {
       return reply(400, { ok: false, error: "Référence de demande invalide." }, headers);
-    }
-
-    const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-    if (!token) return reply(401, { ok: false, error: "Session candidat requise." }, headers);
-
-    const user = await authenticatedUser(token);
-    if (!user?.id || !UUID.test(user.id) || !user.email_confirmed_at || typeof user.email !== "string") {
-      return reply(403, { ok: false, error: "Vérifiez votre adresse e-mail avant de créer votre dossier." }, headers);
     }
 
     const email = user.email.trim().toLowerCase();
