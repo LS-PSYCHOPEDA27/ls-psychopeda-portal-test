@@ -113,7 +113,7 @@ async function loadDashboard(user) {
   const [profileResult, paymentsResult, inscriptionResult, coursesResult] = await Promise.all([
     client.from('profiles').select('id,email,display_name,phone,concours,role,roles,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
     client.from('payments').select('id,amount,method,reference,status,payment_type,inscription_id,service_request_id,created_at,verified_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
-    client.from('inscriptions').select('id,formation,status,approved_at,created_at,tuition_due,registration_fee').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client.from('inscriptions').select('id,formation,status,approved_at,created_at,tuition_due,registration_fee,service_request_id').eq('user_id', user.id).order('created_at', { ascending: false }),
     client.from('courses').select('id,subject,formation,title,description,access_level,created_at').eq('is_published', true).order('created_at', { ascending: false }).limit(50)
   ]);
 
@@ -439,7 +439,36 @@ function renderCandidateServiceHistory(){
  const box=$('candidateServiceHistory');if(!box)return;box.replaceChildren();
  if(!candidateServiceRequests.length){box.append(node('p','empty','Aucun service demandé pour le moment.'));return;}
  const labels={registration:'Inscription',diagnostic:'Auscultation',plan_cadenas:'PLAN-CADENAS',premium_guide:'Guide Premium',moteur_urgence:'Moteur d’urgence',coffre_fort:'Coffre-fort Premium'};
- for(const request of candidateServiceRequests){const card=node('article','item');card.append(node('strong','',`${labels[request.service_type]||request.service_type} — ${request.reference}`));card.append(node('p','small muted',`Dossier : ${request.request_status} · Paiement : ${request.payment_status}`));if(request.deliverable_status==='delivered'){card.append(node('p','small',`Livrable remis : ${request.deliverable_note||'document remis'} · ${safeDate(request.delivered_at)}`));}else card.append(node('p','small muted',`Suivi du livrable : ${request.deliverable_status||'non commencé'}`));box.append(card);}
+ for(const request of candidateServiceRequests){
+  const card=node('article','item');
+  card.append(node('strong','',`${labels[request.service_type]||request.service_type} — ${request.reference}`));
+  card.append(node('p','small muted',`Dossier : ${request.request_status} · Paiement : ${request.payment_status}`));
+  if(request.deliverable_status==='delivered')card.append(node('p','small',`Livrable remis : ${request.deliverable_note||'document remis'} · ${safeDate(request.delivered_at)}`));
+  else card.append(node('p','small muted',`Suivi du livrable : ${request.deliverable_status||'non commencé'}`));
+  if(request.service_type==='registration'){
+   const linked=candidateInscriptions.find(row=>row.service_request_id===request.id);
+   if(linked){
+    card.append(node('p','small',`Dossier de formation : ${linked.formation} · ${linked.status==='approved'?'approuvé':'en attente de validation'}`));
+   }else if(request.request_status!=='cancelled'){
+    const create=node('button','btn secondary','Créer mon dossier d’inscription');
+    create.type='button';
+    create.addEventListener('click',async()=>{
+     create.disabled=true;create.textContent='Création…';
+     try{
+      const {data,error}=await client.functions.invoke('candidate-create-inscription',{body:{service_request_id:request.id}});
+      if(error||!data?.ok)throw new Error(data?.error||error?.message||'Création du dossier impossible.');
+      status('dashboardStatus',data.message||'Dossier d’inscription créé en attente de validation.','ok');
+      await loadDashboard(currentUser);
+     }catch(error){
+      status('dashboardStatus',error.message||'Création du dossier impossible.','error');
+      create.disabled=false;create.textContent='Créer mon dossier d’inscription';
+     }
+    });
+    card.append(create);
+   }
+  }
+  box.append(card);
+ }
 }
 
 function updateManualInscriptionVisibility() {

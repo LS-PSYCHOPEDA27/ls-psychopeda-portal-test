@@ -1,0 +1,55 @@
+name: Recette de liaison demande publique → dossier candidat (TEST)
+
+on:
+  push:
+    branches:
+      - fix/candidate-registration-linkage-20270102
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "site/candidate-portal.js"
+      - "supabase/functions/candidate-create-inscription/**"
+      - "supabase/migrations/*link_candidate_registration_request_to_inscription.sql"
+      - ".github/workflows/test-candidate-registration-linkage.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-registration-linkage-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Contrôles statiques et tests locaux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Vérifier le JavaScript candidat
+        run: node --check site/candidate-portal.js
+
+      - name: Exécuter les tests locaux existants
+        run: npm test
+
+      - name: Vérifier la nouvelle fonction Edge
+        run: deno check --no-config --no-lock supabase/functions/candidate-create-inscription/index.ts
+
+      - name: Vérifier que la migration est additive
+        run: |
+          test -s supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
+          grep -q "add column if not exists service_request_id" supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
+          grep -q "create unique index if not exists inscriptions_service_request_id_uidx" supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
+          test -s supabase/migrations/20270102030001_allow_finance_agent_role_membership_test.sql
+          grep -q "finance_agent" supabase/migrations/20270102030001_allow_finance_agent_role_membership_test.sql
