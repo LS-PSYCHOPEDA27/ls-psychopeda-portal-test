@@ -74,7 +74,7 @@ async function authenticatedUser(token: string) {
 
 async function findExisting(serviceRequestId: string) {
   const response = await db(
-    `inscriptions?service_request_id=eq.${encodeURIComponent(serviceRequestId)}&select=id,formation,status,registration_fee,service_request_id&limit=1`,
+    `inscriptions?service_request_id=eq.${encodeURIComponent(serviceRequestId)}&select=id,user_id,formation,status,registration_fee,service_request_id&limit=1`,
   );
   if (!response.ok) throw new Error("EXISTING_INSCRIPTION_LOOKUP_FAILED");
   return (await response.json())[0] ?? null;
