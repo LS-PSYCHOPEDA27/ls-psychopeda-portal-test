@@ -51,3 +51,5 @@ jobs:
           test -s supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
           grep -q "add column if not exists service_request_id" supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
           grep -q "create unique index if not exists inscriptions_service_request_id_uidx" supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
+          test -s supabase/migrations/20270102030001_allow_finance_agent_role_membership_test.sql
+          grep -q "finance_agent" supabase/migrations/20270102030001_allow_finance_agent_role_membership_test.sql
