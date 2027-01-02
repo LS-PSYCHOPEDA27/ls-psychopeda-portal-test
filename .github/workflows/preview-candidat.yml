@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp site/espace-candidat.html dist/index.html
-          cp site/candidate-config.js site/candidate-portal.js site/candidate-domain.js dist/
+          cp site/candidate-config.js site/candidate-portal.js site/candidate-domain.js site/LS-PSYCHOPEDA_logo_officiel.jpg dist/
           test -s dist/index.html
           test -s dist/candidate-config.js
           grep -q 'environment: "test"' dist/candidate-config.js
