@@ -152,13 +152,19 @@ Deno.serve(async (request: Request) => {
 
     const existing = await findExisting(serviceRequestId);
     if (existing) {
-      if (existing.user_id && existing.user_id !== user.id) {
+      if (existing.user_id !== user.id) {
         return reply(409, { ok: false, error: "Cette demande est déjà rattachée à un autre compte." }, headers);
       }
       return reply(200, {
         ok: true,
         already_exists: true,
-        inscription: existing,
+        inscription: {
+          id: existing.id,
+          formation: existing.formation,
+          status: existing.status,
+          registration_fee: existing.registration_fee,
+          service_request_id: existing.service_request_id,
+        },
         message: "Votre dossier d’inscription est déjà créé. Son statut reste soumis à la validation de la Direction.",
       }, headers);
     }
@@ -193,7 +199,20 @@ Deno.serve(async (request: Request) => {
       if (inserted.status === 409) {
         const raced = await findExisting(serviceRequestId);
         if (raced) {
-          return reply(200, { ok: true, already_exists: true, inscription: raced }, headers);
+          if (raced.user_id !== user.id) {
+            return reply(409, { ok: false, error: "Cette demande est déjà rattachée à un autre compte." }, headers);
+          }
+          return reply(200, {
+            ok: true,
+            already_exists: true,
+            inscription: {
+              id: raced.id,
+              formation: raced.formation,
+              status: raced.status,
+              registration_fee: raced.registration_fee,
+              service_request_id: raced.service_request_id,
+            },
+          }, headers);
         }
       }
       console.error("candidate-create-inscription", "INSCRIPTION_INSERT_FAILED", inserted.status);
