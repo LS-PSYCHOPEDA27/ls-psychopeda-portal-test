@@ -1,0 +1,52 @@
+name: Publier la recette candidat LS-PSYCHOPEDA
+
+on:
+  push:
+    branches:
+      - recette-candidat-20270102
+    paths:
+      - "site/**"
+      - ".github/workflows/preview-candidat.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: candidate-test-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer la branche de recette
+        uses: actions/checkout@v4
+
+      - name: Configurer GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Préparer uniquement les fichiers du portail candidat
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp site/espace-candidat.html dist/index.html
+          cp site/candidate-config.js site/candidate-portal.js site/candidate-domain.js dist/
+          test -s dist/index.html
+          test -s dist/candidate-config.js
+          grep -q 'environment: "test"' dist/candidate-config.js
+          grep -q 'allowProduction: false' dist/candidate-config.js
+
+      - name: Créer l’artefact Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Publier la recette
+        id: deployment
+        uses: actions/deploy-pages@v4
