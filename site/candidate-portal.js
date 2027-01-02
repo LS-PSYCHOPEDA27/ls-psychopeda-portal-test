@@ -58,6 +58,7 @@ async function edgeFetch(name, options = {}) {
   return fetch(edgeFunctionUrl(name), { ...options, headers });
 }
 
+const emailRedirectUrl = () => { const url = new URL(window.location.href); url.search = ''; url.hash = ''; return url.toString(); };
 const $ = (id) => document.getElementById(id);
 let currentUser = null;
 let diagnosticRequestId = null;
@@ -314,7 +315,7 @@ $('signupForm').addEventListener('submit', async (event) => {
   }
   const button=$('signupButton'); button.disabled=true;
   try {
-    const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name}}});
+    const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:emailRedirectUrl(),data:{display_name:name}}});
     if(error) throw error;
     if(!data?.user) throw new Error('Création du compte non confirmée.');
     pendingSignupEmail=email;
